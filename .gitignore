@@ -1,0 +1,24 @@
+# Local runtime and dependencies
+/.node24/
+/node_modules/
+
+# Build output and generated files
+/.next/
+/out/
+/coverage/
+/next-env.d.ts
+*.tsbuildinfo
+*.log
+.DS_Store
+/.vercel/
+
+# Environment and credentials
+.env
+.env.*
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+/.npmrc
+/secrets/
