@@ -14,9 +14,13 @@ Use [PRODUCT.md](PRODUCT.md) for product requirements and [PLAN.md](PLAN.md) for
 
 - Keep keys and other secrets server-side in environment variables. Never expose them in the browser, logs, screenshots, or Git commits.
 - Validate inputs and AI output. Enforce input and request limits before allowing anonymous traffic to the live AI endpoint.
-- Preserve exact source evidence, stable task IDs, and task change history. Record previous and new values. Record undo as a history entry.
-- Leave missing information unknown. Ask for clarification when a task match, date, or decision is uncertain. Require a newer explicit decision and supporting evidence to update a confirmed task automatically.
+- Propose incremental creates and updates for review. Apply only confirmed changes, preserve existing task IDs and unaffected tasks, and keep exact source snippets and the latest before-and-after values for Undo.
+- Use project or initiative labels, meeting names, and source evidence to distinguish existing tasks. Titles alone cannot resolve competing matches. Keep missing context unknown. When the target is unclear, ask a specific question before proposing an update. Require clarification, supporting evidence, and user confirmation before applying the change. Keep project and meeting context as simple labels within the MVP.
+- Use the locally saved role, teams, focus, decision responsibilities, and optional goal when assessing priorities, personal involvement, or ambiguous references. Keep priority, blocker status, and Waiting on you separate. Show goal suggestions for explicit approval and preserve user-defined goals by default.
 - Clearly label bundled demo results and live AI results. Verify that fresh custom inputs can reconcile an existing task through live AI on the deployed app.
+- Keep structured workspaces in browser storage and handle write failures gracefully. Avoid retaining full transcripts or caching or logging private submissions. Keep paid billing and automatic top-ups disabled.
+- Follow [DESIGN.md](DESIGN.md) for the decision workspace layout, visual hierarchy, and interaction patterns.
+- Use responsive Tailwind layouts and touch-friendly controls. Check desktop and mobile sizes at every UI milestone, check tablet layouts, and test all core workflows on a real phone before release. Keep one codebase and production URL.
 - Keep the public app independent of the user's Mac. Test its production URL signed out on a separate device and verify the final demo can run with the Mac off.
 
 <!-- BEGIN:nextjs-agent-rules -->

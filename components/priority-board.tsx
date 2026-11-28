@@ -1,0 +1,489 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import type { Source, Task, TaskEdit } from "../lib/task-records";
+import { applyConfirmedProposals, editTask, undoTaskChange, validateProposals } from "../lib/task-records";
+import { getDailySummary, isClosed, needsDecision } from "../lib/daily-summary";
+import { demoSubmissions, demoSupplierTaskId, demoTaskId } from "../lib/demo-submissions";
+import { preferenceFields, preferencesSchema } from "../lib/workspace-preferences";
+import type { WorkspacePreferences } from "../lib/workspace-preferences";
+
+const statusLabels: Record<Task["status"], string> = {
+  open: "Open",
+  in_progress: "In progress",
+  blocked: "Blocked",
+  completed: "Completed",
+  cancelled: "Cancelled",
+};
+const priorityGroups = [
+  { key: "high", label: "High priority", accent: "bg-priority-high" },
+  { key: "medium", label: "Medium priority", accent: "bg-priority-medium" },
+  { key: "low", label: "Low priority", accent: "bg-priority-low" },
+  { key: undefined, label: "Unprioritized", accent: "bg-control" },
+] as const;
+const preferenceKey = "tasklet.workspace-preferences";
+const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const localDate = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
+
+function timeGreeting(date: Date) {
+  const hour = date.getHours();
+  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+}
+
+function calendarDate(localTime: Date) {
+  return [
+    localTime.getFullYear(),
+    String(localTime.getMonth() + 1).padStart(2, "0"),
+    String(localTime.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+function deadline(task: Task, date: string) {
+  if (!task.dueDate) return "No deadline";
+  if (!isClosed(task) && task.dueDate < date) return `Overdue · ${shortDate.format(new Date(task.dueDate))}`;
+  if (task.dueDate === date) return "Due today";
+  return `Due ${shortDate.format(new Date(task.dueDate))}`;
+}
+
+export function PriorityBoard({ date, sources, initialTasks }: {
+  date: string;
+  sources: Source[];
+  initialTasks: Task[];
+}) {
+  const [completed, setCompleted] = useState<Record<string, boolean>>({});
+  const [sampleTasks, setSampleTasks] = useState(initialTasks);
+  const [selectedId, setSelectedId] = useState<string>();
+  const [preferences, setPreferences] = useState<WorkspacePreferences>();
+  const [draft, setDraft] = useState<Partial<WorkspacePreferences>>({});
+  const [step, setStep] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [localTime, setLocalTime] = useState<Date>();
+  const [storageMessage, setStorageMessage] = useState("");
+  const [resolved, setResolved] = useState<Record<string, boolean>>({});
+  const [demo, setDemo] = useState<{ index: number; tasks: Task[] }>();
+  const [reviewingDemo, setReviewingDemo] = useState(false);
+  const [demoMessage, setDemoMessage] = useState("");
+  const [taskEdit, setTaskEdit] = useState<TaskEdit>();
+  const [taskMessage, setTaskMessage] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setLocalTime(new Date());
+    const timer = window.setInterval(() => setLocalTime(new Date()), 60_000);
+    try {
+      const saved = window.localStorage.getItem(preferenceKey);
+      const parsed = preferencesSchema.safeParse(saved ? JSON.parse(saved) : undefined);
+      if (parsed.success) {
+        setPreferences(parsed.data);
+        setDraft(parsed.data);
+      } else {
+        const previousName = window.localStorage.getItem("tasklet.preferred-name");
+        if (previousName?.trim()) setDraft({ name: previousName.trim().slice(0, 40) });
+      }
+    } catch {
+      setStorageMessage("I couldn’t load saved preferences. You can still set them for this visit.");
+    }
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const field = preferenceFields[step];
+
+  function savePreferences(values: Partial<WorkspacePreferences>) {
+    const filled = Object.fromEntries(Object.entries(values).filter(([, value]) => value?.trim()));
+    const parsed = preferencesSchema.safeParse(filled);
+    if (!parsed.success) {
+      setStep(0);
+      return;
+    }
+    setPreferences(parsed.data);
+    setDraft(parsed.data);
+    setEditing(false);
+    setStep(0);
+    try {
+      window.localStorage.setItem(preferenceKey, JSON.stringify(parsed.data));
+      window.localStorage.removeItem("tasklet.preferred-name");
+      setStorageMessage("");
+    } catch {
+      setStorageMessage("I’ll use these details for this visit. This browser couldn’t save them.");
+    }
+  }
+
+  function advance(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (editing || step === preferenceFields.length - 1) savePreferences(draft);
+    else setStep(step + 1);
+  }
+
+  const tasks = (demo?.tasks ?? sampleTasks).map((task): Task => {
+    const done = completed[task.id];
+    if (done === undefined) return task;
+    return { ...task, status: done ? "completed" : task.status === "completed" ? "open" : task.status };
+  });
+  const ranked = tasks.toSorted((a, b) =>
+    Number(isClosed(a)) - Number(isClosed(b)) ||
+    (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"),
+  );
+  const today = localTime ? calendarDate(localTime) : date;
+  const decisions = ranked.filter((task) => needsDecision(task, resolved));
+  const summary = getDailySummary(tasks, today, resolved);
+  const greeting = localTime ? timeGreeting(localTime) : "Hello";
+  const selected = tasks.find((task) => task.id === selectedId);
+  const submission = demo ? demoSubmissions[demo.index] : undefined;
+  const proposal = submission?.response.proposals[0];
+  const currentDemoTask = proposal?.taskId ? tasks.find((task) => task.id === proposal.taskId) : undefined;
+  const demoSources = demo ? demoSubmissions.slice(0, demo.index).map(({ source }) => source) : sources;
+
+  function startDemo() {
+    setCompleted((previous) => {
+      const next = { ...previous };
+      delete next[demoTaskId];
+      delete next[demoSupplierTaskId];
+      return next;
+    });
+    setDemo({ index: 0, tasks: [] });
+    setReviewingDemo(false);
+    setDemoMessage("");
+  }
+
+  function reviewDemo() {
+    if (!submission) return;
+    const result = validateProposals(submission.response, tasks, submission.note);
+    setReviewingDemo(result.success);
+    setDemoMessage(result.success ? "" : "This demo result couldn’t be validated.");
+  }
+
+  function confirmDemo() {
+    if (!demo || !submission || !reviewingDemo) return;
+    try {
+      const nextTasks = applyConfirmedProposals(tasks, submission.source, submission.note, submission.response, () =>
+        submission.source.id === "demo-sync" ? demoSupplierTaskId : demoTaskId,
+      );
+      setDemo({ index: demo.index + 1, tasks: nextTasks });
+      setReviewingDemo(false);
+      const next = demoSubmissions[demo.index + 1];
+      setDemoMessage(next
+        ? `Day ${demo.index + 1} applied. Next, review Day ${demo.index + 2} · ${next.source.label}.`
+        : "Day 3 applied. Next, open the supplier task to assign its owner.");
+    } catch {
+      setDemoMessage("The demo could not apply these changes. The board is intact.");
+    }
+  }
+
+  function openTask(task: Task, button: HTMLButtonElement) {
+    opener.current = button;
+    setSelectedId(task.id);
+    setTaskEdit(undefined);
+    setTaskMessage("");
+    dialog.current?.showModal();
+  }
+
+  function replaceTask(next: Task) {
+    setCompleted((previous) => {
+      const flags = { ...previous };
+      delete flags[next.id];
+      return flags;
+    });
+    if (demo) {
+      setDemo((workspace) => workspace && {
+        ...workspace, tasks: workspace.tasks.map((task) => task.id === next.id ? next : task),
+      });
+    } else {
+      setSampleTasks((previous) => previous.map((task) => task.id === next.id ? next : task));
+    }
+  }
+
+  function saveTaskEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected || !taskEdit) return;
+    try {
+      const next = editTask(selected, {
+        title: taskEdit.title,
+        project: taskEdit.project?.trim() || undefined,
+        owner: taskEdit.owner?.trim() || undefined,
+        dueDate: taskEdit.dueDate || undefined,
+        priority: taskEdit.priority,
+        status: taskEdit.status,
+      });
+      replaceTask(next);
+      setTaskEdit(undefined);
+      setTaskMessage("Task changes saved.");
+    } catch {
+      setTaskMessage("Check the task details before saving.");
+    }
+  }
+
+  return (
+    <div className="min-h-dvh">
+      <header className="border-b border-divider bg-surface">
+        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 px-5 sm:px-8">
+          <p className="text-xl font-semibold tracking-tight text-ink">Tasklet</p>
+          <div className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-3">
+            <p className="text-xs font-medium text-muted sm:text-sm">{demo ? "Demo workspace" : "Sample workspace"}</p>
+            {demo
+              ? <button type="button" className="tasklet-button" onClick={() => { setDemo(undefined); setReviewingDemo(false); setDemoMessage(""); }}>Exit demo</button>
+              : <button type="button" className="tasklet-button" onClick={startDemo}>Load demo</button>}
+            {preferences && (
+              <button type="button" onClick={() => { setDraft(preferences); setStep(0); setEditing(true); }} className="tasklet-button">Edit preferences</button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-5 pt-10 pb-14 sm:px-8 sm:pt-14">
+        <section aria-labelledby="greeting-title" className="mx-auto max-w-2xl text-center">
+          <p className="text-sm font-medium text-muted">{localTime ? localDate.format(localTime) : "Today"}</p>
+          <h1 id="greeting-title" className="mt-2 break-words text-[32px] leading-[1.12] font-semibold tracking-tight text-ink sm:text-[42px]">
+            {greeting}{preferences ? `, ${preferences.name}` : ""}!
+          </h1>
+          <div aria-live="polite" aria-atomic="true" className="mt-3 text-muted">
+            <p className="text-base leading-relaxed sm:text-lg">{summary.headline}</p>
+            {summary.detail && <p className="mt-1 text-sm leading-relaxed">{summary.detail}</p>}
+          </div>
+          {preferences?.goal && (
+            <p className="mt-3 text-sm leading-relaxed text-muted">
+              <span className="min-w-0 break-words"><strong className="font-semibold text-ink">Business goal:</strong> {preferences.goal}</span>
+            </p>
+          )}
+        </section>
+
+        {localTime && (!preferences || editing) && (
+          <form onSubmit={advance} className="tasklet-surface mx-auto mt-8 max-w-2xl p-5 sm:p-6">
+            {editing ? (
+              <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+                <label htmlFor="preference-field" className="font-semibold text-ink">Edit details</label>
+                <select id="preference-field" value={step} onChange={(event) => setStep(Number(event.currentTarget.value))} className="tasklet-field max-w-full">
+                  {["Name", "Role", "Teams", "Current focus", "Decisions", "Business goal"].map((label, index) => <option key={label} value={index}>{label}</option>)}
+                </select>
+              </div>
+            ) : <p className="mb-2 text-xs font-medium text-muted">Get to know you · {step + 1} of {preferenceFields.length}</p>}
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="min-w-0 flex-1 basis-52">
+                <label htmlFor="preference-answer" className="block text-sm font-semibold text-ink">
+                  {field.label}{step > 0 && <span className="ml-2 font-normal text-muted">(optional)</span>}
+                </label>
+                <input key={field.key} id="preference-answer" autoComplete={field.key === "name" ? "given-name" : "off"} autoFocus={editing || step > 0} required={step === 0} maxLength={field.maxLength} value={draft[field.key] ?? ""} onChange={(event) => setDraft({ ...draft, [field.key]: event.currentTarget.value })} className="tasklet-field mt-2 w-full" placeholder={field.placeholder} />
+              </div>
+              <button type="submit" disabled={step === 0 && !draft.name?.trim()} className="tasklet-button tasklet-button-primary px-5">
+                {editing ? "Save changes" : step === preferenceFields.length - 1 ? "Finish setup" : "Continue"}
+              </button>
+              {editing
+                ? <button type="button" onClick={() => setEditing(false)} className="tasklet-button">Cancel</button>
+                : step > 0 && <button type="button" onClick={() => savePreferences(draft)} className="tasklet-button">Finish for now</button>}
+            </div>
+            {!editing && step > 0 && <div className="mt-1 flex gap-3 text-sm">
+              <button type="button" onClick={() => setStep(step - 1)} className="tasklet-button px-2">Back</button>
+              {step < preferenceFields.length - 1 && <button type="button" onClick={() => { setDraft({ ...draft, [field.key]: undefined }); setStep(step + 1); }} className="tasklet-button px-2">Skip this question</button>}
+            </div>}
+          </form>
+        )}
+        {storageMessage && <p role="status" className="mx-auto mt-2 max-w-2xl text-sm text-muted">{storageMessage}</p>}
+
+        {demo && (
+          <section aria-labelledby="demo-title" className="tasklet-surface mt-8 p-5 sm:p-6">
+            <h2 id="demo-title" className="text-xl font-semibold tracking-tight">Guided demo</h2>
+            <p className="mt-1 text-sm text-muted">These are predefined demo results. No live AI requests are made.</p>
+            <p role="status" className="mt-2 text-sm text-muted">{demoMessage}</p>
+            {submission && proposal ? (
+              <div className="mt-3">
+                <h3 className="font-semibold">Day {demo.index + 1} · {submission.source.label}</h3>
+                <blockquote className="mt-2 border-l-2 border-divider pl-3 text-sm leading-relaxed">“{submission.note}”</blockquote>
+                {reviewingDemo ? (
+                  <div className="mt-4 rounded-control bg-canvas p-4">
+                    <h4 className="font-semibold">Review proposed changes</h4>
+                    <p className="mt-1 text-sm">{currentDemoTask ? "Update" : "Create"} · {currentDemoTask?.title ?? proposal.title}</p>
+                    {currentDemoTask && <p className="mt-1 text-sm text-muted">The bundled result links this Sales conversation to the task created from Day 1. It updates the same task rather than adding another.</p>}
+                    <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                      <div><dt className="text-muted">Owner</dt><dd>{currentDemoTask?.owner ? `${currentDemoTask.owner} → ` : ""}{proposal.owner ?? "Missing owner"}</dd></div>
+                      <div><dt className="text-muted">Deadline</dt><dd>{currentDemoTask?.dueDate ? `${shortDate.format(new Date(currentDemoTask.dueDate))} → ` : ""}{proposal.dueDate ? shortDate.format(new Date(proposal.dueDate)) : "Missing deadline"}</dd></div>
+                    </dl>
+                    {proposal.needsClarification && <p className="mt-2 text-sm text-muted">The next action needs clarification.</p>}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" className="tasklet-button tasklet-button-primary" onClick={confirmDemo}>Confirm changes</button>
+                      <button type="button" className="tasklet-button" onClick={() => { setReviewingDemo(false); setDemoMessage("Changes dismissed. The board is unchanged."); }}>Dismiss changes</button>
+                    </div>
+                  </div>
+                ) : <button type="button" className="tasklet-button mt-2" onClick={reviewDemo}>Review demo submission</button>}
+              </div>
+            ) : (
+              <div className="mt-3">
+                <p className="text-sm">All three submissions are applied. The customer complaint is still one task. Open its details to compare both sources, or open the supplier task to assign its owner.</p>
+                <button type="button" className="tasklet-button mt-2" onClick={startDemo}>Restart demo</button>
+              </div>
+            )}
+          </section>
+        )}
+
+        <aside aria-labelledby="input-title" className="tasklet-surface mt-10 px-5 py-5 sm:px-6">
+          <h2 id="input-title" tabIndex={-1} className="text-xl font-semibold tracking-tight text-ink">
+            Waiting on you
+          </h2>
+          <p className="mt-1 text-sm text-muted">Decisions, approvals and feedback your team needs from you.</p>
+          {decisions.length === 0 ? (
+            <p className="mt-2 text-sm text-muted">No decisions waiting.</p>
+          ) : (
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2 sm:gap-4">
+              {decisions.map((task) => (
+                <li key={task.id} className="min-w-0">
+                  <button type="button" onClick={(event) => openTask(task, event.currentTarget)} className="tasklet-row flex min-h-11 w-full items-center justify-between gap-3 bg-canvas px-4 py-3 text-left hover:bg-selected">
+                    <span className="min-w-0">
+                      <span className="block break-words text-sm font-semibold text-ink">{task.title}</span>
+                      <span className="mt-0.5 block break-words text-sm leading-relaxed text-muted">{task.needsInputReason}</span>
+                    </span>
+                    <span aria-hidden="true" className="tasklet-chevron" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </aside>
+
+        <section aria-labelledby="tasks-title" className="mt-9">
+          <h2 id="tasks-title" className="text-2xl font-semibold tracking-tight text-ink">Priority board</h2>
+          <p className="mt-1 text-sm text-muted">Open a task to edit it, see its sources, or undo its latest change.</p>
+          <div className="mt-4 grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {priorityGroups.map(({ key, label, accent }) => {
+              const group = ranked.filter((task) => task.priority === key);
+              if (!key && group.length === 0) return null;
+              return (
+                <section key={label} aria-label={label} className="tasklet-surface">
+                  <h3 className="flex items-center gap-2.5 px-5 pt-5 pb-3 text-base font-semibold text-ink">
+                    <span aria-hidden="true" className={`h-2 w-2 rounded-full ${accent}`} />{label}
+                  </h3>
+                  {group.length === 0 ? <p className="px-4 pt-2 pb-4 text-sm text-muted">No tasks here.</p> : (
+                    <ul className="divide-y divide-divider px-2 pb-2">
+                      {group.map((task) => (
+                        <li key={task.id} className="tasklet-row flex min-w-0 items-start py-2">
+                          <label className={`tasklet-check ${task.status === "cancelled" ? "cursor-default" : "cursor-pointer"}`}>
+                            <input type="checkbox" checked={task.status === "completed"} disabled={task.status === "cancelled"}
+                              aria-label={`${task.status === "completed" ? "Reopen" : "Complete"} ${task.title}${task.project ? ` · ${task.project}` : ""}`}
+                              onChange={(event) => setCompleted({ ...completed, [task.id]: event.currentTarget.checked })} />
+                          </label>
+                          <button type="button" aria-label={`Open task details: ${task.title}${task.project ? ` · ${task.project}` : ""}`} onClick={(event) => openTask(task, event.currentTarget)} className="min-h-11 min-w-0 flex-1 rounded-control py-2 pr-2 text-left">
+                            <span className="flex min-w-0 items-start justify-between gap-2">
+                              <span className={`min-w-0 break-words font-semibold leading-snug ${task.status === "completed" ? "text-muted line-through" : "text-ink"}`}>{task.title}</span>
+                              <span aria-hidden="true" className="tasklet-chevron" />
+                            </span>
+                            <span className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-sm">
+                              {task.project && <span className="break-words font-medium text-ink">{task.project}</span>}
+                              <span className="break-words text-muted">{task.owner ?? "Unassigned"}</span>
+                            </span>
+                            <span className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-sm text-muted">
+                              {task.dueDate && <span className={!isClosed(task) && task.dueDate < today ? "font-semibold text-alert" : !isClosed(task) && task.dueDate === today ? "font-semibold text-action" : undefined}>{deadline(task, today)}</span>}
+                              {task.status !== "open" && <span className={task.status === "blocked" ? "font-semibold text-alert" : undefined}>{statusLabels[task.status]}</span>}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </section>
+      </main>
+
+      <dialog ref={dialog} aria-labelledby="drawer-title" onClose={() => { if (opener.current?.isConnected) opener.current.focus(); else document.getElementById("input-title")?.focus(); }} className="task-drawer fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-lg overflow-y-auto bg-surface p-0 text-ink">
+        {selected && (
+          <div className="px-6 py-6 sm:px-8">
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-sm font-semibold text-muted">{selected.project ?? "Task details"}</p>
+              <button type="button" autoFocus onClick={() => dialog.current?.close()} className="tasklet-button">Close</button>
+            </div>
+            <h2 id="drawer-title" className="mt-4 break-words text-3xl font-semibold tracking-tight">{selected.title}</h2>
+            {(
+              <div className="mt-3">
+                {taskMessage && <p role="status" className="mb-2 text-sm text-muted">{taskMessage}</p>}
+                {taskEdit ? (
+                  <form onSubmit={saveTaskEdit} className="grid gap-3 rounded-control bg-canvas p-4">
+                    <label className="grid gap-1 text-sm font-medium">Title
+                      <input className="tasklet-field w-full" required autoFocus value={taskEdit.title} onChange={(event) => setTaskEdit({ ...taskEdit, title: event.currentTarget.value })} />
+                    </label>
+                    <label className="grid gap-1 text-sm font-medium">Owner
+                      <input className="tasklet-field w-full" value={taskEdit.owner ?? ""} onChange={(event) => setTaskEdit({ ...taskEdit, owner: event.currentTarget.value })} />
+                    </label>
+                    <label className="grid gap-1 text-sm font-medium">Deadline
+                      <input type="date" className="tasklet-field w-full" value={taskEdit.dueDate ?? ""} onChange={(event) => setTaskEdit({ ...taskEdit, dueDate: event.currentTarget.value })} />
+                    </label>
+                    <label className="grid gap-1 text-sm font-medium">Priority
+                      <select className="tasklet-field w-full" value={taskEdit.priority ?? ""} onChange={(event) => setTaskEdit({ ...taskEdit, priority: (event.currentTarget.value || undefined) as TaskEdit["priority"] })}>
+                        <option value="">Unprioritized</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+                      </select>
+                    </label>
+                    <label className="grid gap-1 text-sm font-medium">Status
+                      <select className="tasklet-field w-full" value={taskEdit.status ?? selected.status} onChange={(event) => setTaskEdit({ ...taskEdit, status: event.currentTarget.value as TaskEdit["status"] })}>
+                        {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      </select>
+                    </label>
+                    <label className="grid gap-1 text-sm font-medium">Project
+                      <input className="tasklet-field w-full" value={taskEdit.project ?? ""} onChange={(event) => setTaskEdit({ ...taskEdit, project: event.currentTarget.value })} />
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <button className="tasklet-button tasklet-button-primary" type="submit">Save task changes</button>
+                      <button className="tasklet-button" type="button" onClick={() => setTaskEdit(undefined)}>Cancel edit</button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <button className="tasklet-button" type="button" onClick={() => { setTaskEdit({ title: selected.title, owner: selected.owner, dueDate: selected.dueDate, priority: selected.priority, status: selected.status, project: selected.project }); setTaskMessage(""); }}>
+                      {selected.needsInputFor === "owner" ? "Assign owner" : "Edit task"}
+                    </button>
+                    {selected.latestChange && <button className="tasklet-button" type="button" onClick={() => { replaceTask(undoTaskChange(selected)); setTaskMessage("Previous task values restored."); }}>Undo last change</button>}
+                  </div>
+                )}
+              </div>
+            )}
+            <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 rounded-2xl bg-canvas p-5 text-sm">
+              {[
+                ["Owner", selected.owner ?? "Unassigned"],
+                ["Deadline", selected.dueDate ? shortDate.format(new Date(selected.dueDate)) : "No deadline"],
+                ["Status", statusLabels[selected.status]],
+                ["Priority", selected.priority ? selected.priority[0].toUpperCase() + selected.priority.slice(1) : "Not set"],
+              ].map(([label, value]) => (
+                <div key={label}><dt className="text-muted">{label}</dt><dd className="mt-1 break-words font-semibold">{value}</dd></div>
+              ))}
+            </dl>
+            {demo && (!selected.owner || !selected.dueDate || selected.needsClarification) && (
+              <section className="mt-6">
+                <h3 className="font-semibold">Gaps to resolve</h3>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted">
+                  {!selected.owner && <li>Missing owner</li>}
+                  {!selected.dueDate && <li>Missing deadline</li>}
+                  {selected.needsClarification && <li>Next action needs clarification</li>}
+                </ul>
+              </section>
+            )}
+            {selected.needsInputReason && (
+              <section className="mt-7">
+                <h3 className="font-semibold">{resolved[selected.id] ? "Input resolved" : "Waiting on you"}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted">{selected.needsInputReason}</p>
+                {selected.needsInputFor !== "owner" && <button type="button" onClick={() => setResolved({ ...resolved, [selected.id]: !resolved[selected.id] })} className="tasklet-button mt-2 bg-canvas">
+                  {resolved[selected.id] ? "Restore request" : "Mark input resolved"}
+                </button>}
+              </section>
+            )}
+            {selected.priorityReason && (
+              <section className="mt-7"><h3 className="font-semibold">Why it matters</h3><p className="mt-1 text-sm leading-relaxed text-muted">{selected.priorityReason}</p></section>
+            )}
+            {selected.evidence.length > 0 && (
+              <section className="mt-7">
+                <h3 className="font-semibold">Source evidence</h3>
+                {selected.evidence.map((entry) => {
+                  const source = demoSources.find((item) => item.id === entry.sourceId);
+                  return (
+                    <figure key={JSON.stringify([entry.sourceId, entry.quote])} className="mt-3 border-l-2 border-divider pl-4">
+                      <blockquote className="break-words text-sm leading-relaxed text-ink">“{entry.quote}”</blockquote>
+                      {source && <figcaption className="mt-2 text-xs font-medium text-muted">{source.meetingName ?? source.label} · {shortDate.format(new Date(source.date))}</figcaption>}
+                    </figure>
+                  );
+                })}
+              </section>
+            )}
+          </div>
+        )}
+      </dialog>
+    </div>
+  );
+}

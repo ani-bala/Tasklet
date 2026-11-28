@@ -1,1 +1,156 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --color-canvas: #f5f5f7;
+  --color-surface: #ffffff;
+  --color-ink: #1d1d1f;
+  --color-muted: #6e6e73;
+  --color-divider: #e5e5ea;
+  --color-control: #b1b1b6;
+  --color-accent: #007aff;
+  --color-action: #0064d4;
+  --color-action-hover: #0055b4;
+  --color-selected: #eaf3ff;
+  --color-alert: #a33335;
+  --color-priority-high: #be7778;
+  --color-priority-medium: #aa8b55;
+  --color-priority-low: #729486;
+  --radius-panel: 1.5rem;
+  --radius-control: 0.75rem;
+  --shadow-surface: 0 2px 10px rgb(29 29 31 / 4%);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    @apply m-0 bg-canvas font-sans text-ink antialiased;
+  }
+
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  :where(button, input, select):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  dialog::backdrop {
+    background: rgb(29 29 31 / 30%);
+  }
+}
+
+@layer components {
+  .tasklet-surface {
+    @apply min-w-0 rounded-panel bg-surface shadow-surface;
+  }
+
+  .tasklet-button {
+    @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-control px-3.5 text-sm font-medium text-action transition-colors hover:bg-selected hover:text-action-hover;
+  }
+
+  .tasklet-button-primary {
+    @apply bg-action text-white enabled:hover:bg-action-hover enabled:hover:text-white disabled:bg-canvas disabled:text-muted;
+  }
+
+  .tasklet-field {
+    @apply min-h-11 min-w-0 rounded-control border border-control bg-surface px-3 text-base text-ink placeholder:text-muted;
+  }
+
+  .tasklet-row {
+    @apply rounded-control transition-colors hover:bg-canvas active:bg-selected;
+  }
+
+  .tasklet-check {
+    @apply grid size-11 shrink-0 place-items-center rounded-control transition-colors hover:bg-canvas;
+  }
+
+  .tasklet-check input {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    margin: 0;
+    border: 1px solid var(--color-muted);
+    border-radius: 0.375rem;
+    background: var(--color-surface);
+  }
+
+  .tasklet-check input:checked {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+  }
+
+  .tasklet-check input:checked::after {
+    content: "";
+    inline-size: 0.38rem;
+    block-size: 0.65rem;
+    border: solid white;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+
+  .tasklet-check input:disabled {
+    opacity: 0.5;
+  }
+
+  .tasklet-chevron {
+    display: inline-grid;
+    inline-size: 1rem;
+    block-size: 1.25rem;
+    flex: none;
+    place-items: center;
+    color: var(--color-muted);
+  }
+
+  .tasklet-chevron::after {
+    content: "";
+    inline-size: 0.38rem;
+    block-size: 0.38rem;
+    border: solid currentColor;
+    border-width: 1.5px 1.5px 0 0;
+    transform: rotate(45deg);
+  }
+
+  .task-drawer {
+    box-shadow: -6px 0 32px rgb(29 29 31 / 12%);
+  }
+}
+
+@media (min-width: 640px) {
+  .task-drawer {
+    border-radius: 1.5rem 0 0 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .task-drawer[open] {
+    animation: drawer-enter 160ms ease-out;
+  }
+
+  @keyframes drawer-enter {
+    from { opacity: 0; transform: translateX(12px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tasklet-button, .tasklet-row, .tasklet-check {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .tasklet-check input {
+    appearance: auto;
+  }
+
+  .tasklet-check input::after {
+    display: none;
+  }
+}
