@@ -35,6 +35,13 @@ export const taskSchema = taskSnapshot.extend({
   latestChange: z.strictObject({ before: taskSnapshot, after: taskSnapshot }).optional(),
 });
 
+export const workspaceSchema = z.strictObject({
+  tasks: z.array(taskSchema),
+  sources: z.array(sourceSchema),
+  resolved: z.record(text, z.boolean()),
+  includesSampleData: z.boolean(),
+});
+
 const createProposal = taskFields.partial().extend({
   kind: z.literal("create"),
   title: text,
@@ -55,6 +62,7 @@ const responseSchema = z.strictObject({
 
 export type Task = z.infer<typeof taskSchema>;
 export type Source = z.infer<typeof sourceSchema>;
+export type Workspace = z.infer<typeof workspaceSchema>;
 
 const editFields = taskFields.pick({ title: true, owner: true, dueDate: true, priority: true, status: true, project: true }).partial({ status: true });
 export type TaskEdit = z.infer<typeof editFields>;

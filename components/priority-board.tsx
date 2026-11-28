@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import type { Source, Task, TaskEdit } from "../lib/task-records";
+import type { Task, TaskEdit } from "../lib/task-records";
 import { applyConfirmedProposals, editTask, undoTaskChange, validateProposals } from "../lib/task-records";
+import { useWorkspace } from "./workspace-provider";
+import { localCalendarDate } from "../lib/update-input";
 import { getDailySummary, isClosed, needsDecision } from "../lib/daily-summary";
 import { demoSubmissions, demoSupplierTaskId, demoTaskId } from "../lib/demo-submissions";
 import { preferenceFields, preferencesSchema } from "../lib/workspace-preferences";
@@ -31,14 +34,6 @@ function timeGreeting(date: Date) {
   return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
 
-function calendarDate(localTime: Date) {
-  return [
-    localTime.getFullYear(),
-    String(localTime.getMonth() + 1).padStart(2, "0"),
-    String(localTime.getDate()).padStart(2, "0"),
-  ].join("-");
-}
-
 function deadline(task: Task, date: string) {
   if (!task.dueDate) return "No deadline";
   if (!isClosed(task) && task.dueDate < date) return `Overdue · ${shortDate.format(new Date(task.dueDate))}`;
@@ -46,13 +41,9 @@ function deadline(task: Task, date: string) {
   return `Due ${shortDate.format(new Date(task.dueDate))}`;
 }
 
-export function PriorityBoard({ date, sources, initialTasks }: {
-  date: string;
-  sources: Source[];
-  initialTasks: Task[];
-}) {
-  const [completed, setCompleted] = useState<Record<string, boolean>>({});
-  const [sampleTasks, setSampleTasks] = useState(initialTasks);
+export function PriorityBoard({ date }: { date: string }) {
+  const { workspace, loaded, storageMessage: workspaceMessage, saveWorkspace } = useWorkspace();
+  const [confirmReset, setConfirmReset] = useState(false);
   const [selectedId, setSelectedId] = useState<string>();
   const [preferences, setPreferences] = useState<WorkspacePreferences>();
   const [draft, setDraft] = useState<Partial<WorkspacePreferences>>({});
@@ -60,7 +51,7 @@ export function PriorityBoard({ date, sources, initialTasks }: {
   const [editing, setEditing] = useState(false);
   const [localTime, setLocalTime] = useState<Date>();
   const [storageMessage, setStorageMessage] = useState("");
-  const [resolved, setResolved] = useState<Record<string, boolean>>({});
+  const [demoResolved, setDemoResolved] = useState<Record<string, boolean>>({});
   const [demo, setDemo] = useState<{ index: number; tasks: Task[] }>();
   const [reviewingDemo, setReviewingDemo] = useState(false);
   const [demoMessage, setDemoMessage] = useState("");
@@ -116,16 +107,13 @@ export function PriorityBoard({ date, sources, initialTasks }: {
     else setStep(step + 1);
   }
 
-  const tasks = (demo?.tasks ?? sampleTasks).map((task): Task => {
-    const done = completed[task.id];
-    if (done === undefined) return task;
-    return { ...task, status: done ? "completed" : task.status === "completed" ? "open" : task.status };
-  });
+  const tasks = demo?.tasks ?? workspace.tasks;
+  const resolved = demo ? demoResolved : workspace.resolved;
   const ranked = tasks.toSorted((a, b) =>
     Number(isClosed(a)) - Number(isClosed(b)) ||
     (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"),
   );
-  const today = localTime ? calendarDate(localTime) : date;
+  const today = localTime ? localCalendarDate(localTime) : date;
   const decisions = ranked.filter((task) => needsDecision(task, resolved));
   const summary = getDailySummary(tasks, today, resolved);
   const greeting = localTime ? timeGreeting(localTime) : "Hello";
@@ -133,15 +121,11 @@ export function PriorityBoard({ date, sources, initialTasks }: {
   const submission = demo ? demoSubmissions[demo.index] : undefined;
   const proposal = submission?.response.proposals[0];
   const currentDemoTask = proposal?.taskId ? tasks.find((task) => task.id === proposal.taskId) : undefined;
-  const demoSources = demo ? demoSubmissions.slice(0, demo.index).map(({ source }) => source) : sources;
+  const visibleSources = demo ? demoSubmissions.slice(0, demo.index).map(({ source }) => source) : workspace.sources;
 
   function startDemo() {
-    setCompleted((previous) => {
-      const next = { ...previous };
-      delete next[demoTaskId];
-      delete next[demoSupplierTaskId];
-      return next;
-    });
+    setDemoResolved({});
+    setConfirmReset(false);
     setDemo({ index: 0, tasks: [] });
     setReviewingDemo(false);
     setDemoMessage("");
@@ -180,17 +164,12 @@ export function PriorityBoard({ date, sources, initialTasks }: {
   }
 
   function replaceTask(next: Task) {
-    setCompleted((previous) => {
-      const flags = { ...previous };
-      delete flags[next.id];
-      return flags;
-    });
     if (demo) {
       setDemo((workspace) => workspace && {
         ...workspace, tasks: workspace.tasks.map((task) => task.id === next.id ? next : task),
       });
     } else {
-      setSampleTasks((previous) => previous.map((task) => task.id === next.id ? next : task));
+      saveWorkspace({ ...workspace, tasks: workspace.tasks.map((task) => task.id === next.id ? next : task) });
     }
   }
 
@@ -220,7 +199,8 @@ export function PriorityBoard({ date, sources, initialTasks }: {
         <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 px-5 sm:px-8">
           <p className="text-xl font-semibold tracking-tight text-ink">Tasklet</p>
           <div className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-3">
-            <p className="text-xs font-medium text-muted sm:text-sm">{demo ? "Demo workspace" : "Sample workspace"}</p>
+            <p className="text-xs font-medium text-muted sm:text-sm">{demo ? "Demo workspace" : workspace.includesSampleData ? "Sample workspace" : "Your workspace"}</p>
+            <Link className="tasklet-button" href="/add-updates">Add updates</Link>
             {demo
               ? <button type="button" className="tasklet-button" onClick={() => { setDemo(undefined); setReviewingDemo(false); setDemoMessage(""); }}>Exit demo</button>
               : <button type="button" className="tasklet-button" onClick={startDemo}>Load demo</button>}
@@ -340,7 +320,20 @@ export function PriorityBoard({ date, sources, initialTasks }: {
         </aside>
 
         <section aria-labelledby="tasks-title" className="mt-9">
-          <h2 id="tasks-title" className="text-2xl font-semibold tracking-tight text-ink">Priority board</h2>
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
+            <h2 id="tasks-title" className="text-2xl font-semibold tracking-tight text-ink">Priority board</h2>
+            {!demo && loaded && (tasks.length > 0 || visibleSources.length > 0) && <button type="button" className="tasklet-button" onClick={() => setConfirmReset(true)}>Reset workspace</button>}
+          </div>
+          {workspaceMessage && <p role="status" className="mt-2 text-sm text-muted">{workspaceMessage}</p>}
+          {!demo && confirmReset && (
+            <div className="tasklet-surface mt-3 p-4">
+              <p className="text-sm">Clear this browser’s tasks, source evidence, and task changes? Your preferences will stay saved.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" className="tasklet-button tasklet-button-primary" onClick={() => { saveWorkspace({ tasks: [], sources: [], resolved: {}, includesSampleData: false }); setConfirmReset(false); }}>Clear workspace</button>
+                <button type="button" className="tasklet-button" onClick={() => setConfirmReset(false)}>Keep workspace</button>
+              </div>
+            </div>
+          )}
           <p className="mt-1 text-sm text-muted">Open a task to edit it, see its sources, or undo its latest change.</p>
           <div className="mt-4 grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
             {priorityGroups.map(({ key, label, accent }) => {
@@ -358,7 +351,10 @@ export function PriorityBoard({ date, sources, initialTasks }: {
                           <label className={`tasklet-check ${task.status === "cancelled" ? "cursor-default" : "cursor-pointer"}`}>
                             <input type="checkbox" checked={task.status === "completed"} disabled={task.status === "cancelled"}
                               aria-label={`${task.status === "completed" ? "Reopen" : "Complete"} ${task.title}${task.project ? ` · ${task.project}` : ""}`}
-                              onChange={(event) => setCompleted({ ...completed, [task.id]: event.currentTarget.checked })} />
+                              onChange={(event) => {
+                                const status = event.currentTarget.checked ? "completed" : task.latestChange?.before.status;
+                                replaceTask(editTask(task, { title: task.title, status: status && status !== "completed" && status !== "cancelled" ? status : event.currentTarget.checked ? "completed" : "open" }));
+                              }} />
                           </label>
                           <button type="button" aria-label={`Open task details: ${task.title}${task.project ? ` · ${task.project}` : ""}`} onClick={(event) => openTask(task, event.currentTarget)} className="min-h-11 min-w-0 flex-1 rounded-control py-2 pr-2 text-left">
                             <span className="flex min-w-0 items-start justify-between gap-2">
@@ -459,7 +455,11 @@ export function PriorityBoard({ date, sources, initialTasks }: {
               <section className="mt-7">
                 <h3 className="font-semibold">{resolved[selected.id] ? "Input resolved" : "Waiting on you"}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted">{selected.needsInputReason}</p>
-                {selected.needsInputFor !== "owner" && <button type="button" onClick={() => setResolved({ ...resolved, [selected.id]: !resolved[selected.id] })} className="tasklet-button mt-2 bg-canvas">
+                {selected.needsInputFor !== "owner" && <button type="button" onClick={() => {
+                  const next = { ...resolved, [selected.id]: !resolved[selected.id] };
+                  if (demo) setDemoResolved(next);
+                  else saveWorkspace({ ...workspace, resolved: next });
+                }} className="tasklet-button mt-2 bg-canvas">
                   {resolved[selected.id] ? "Restore request" : "Mark input resolved"}
                 </button>}
               </section>
@@ -471,7 +471,7 @@ export function PriorityBoard({ date, sources, initialTasks }: {
               <section className="mt-7">
                 <h3 className="font-semibold">Source evidence</h3>
                 {selected.evidence.map((entry) => {
-                  const source = demoSources.find((item) => item.id === entry.sourceId);
+                  const source = visibleSources.find((item) => item.id === entry.sourceId);
                   return (
                     <figure key={JSON.stringify([entry.sourceId, entry.quote])} className="mt-3 border-l-2 border-divider pl-4">
                       <blockquote className="break-words text-sm leading-relaxed text-ink">“{entry.quote}”</blockquote>

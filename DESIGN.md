@@ -10,7 +10,7 @@ Use the native system font on Apple devices, followed by Segoe UI and system fal
 
 ## Shared visual system
 
-Use the design tokens in `app/globals.css` on the current dashboard and future screens such as Add updates and Sources.
+Use the design tokens in `app/globals.css` on the dashboard and Add updates, and reuse them for future screens such as Sources.
 
 | Token | Use |
 |---|---|
