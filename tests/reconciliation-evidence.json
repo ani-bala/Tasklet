@@ -1,0 +1,629 @@
+{
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "temperature": 0,
+  "modelCalls": 6,
+  "cases": [
+    {
+      "name": "Create from a fresh note",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Retail Ops sync",
+          "date": "2026-11-30",
+          "notes": "Nora will send the Oak Street inventory report by Dec 3, 2026.",
+          "team": "Retail Ops",
+          "project": "",
+          "targetDeadline": ""
+        },
+        "tasks": [
+          {
+            "id": "store-signage",
+            "title": "Print store signage",
+            "status": "open",
+            "evidence": [],
+            "owner": "Kim",
+            "priority": "low"
+          }
+        ],
+        "sources": [],
+        "preferences": {
+          "name": "Jordan",
+          "role": "Retail operations director",
+          "teams": "Retail Ops and Finance",
+          "goal": "Reduce stockouts at retail stores",
+          "decisions": "Approval of emergency inventory purchases"
+        },
+        "clarifications": []
+      },
+      "expected": "One new Oak Street report, Nora, December 3.",
+      "actualModelOutput": {
+        "status": 200,
+        "response": {
+          "proposals": [
+            {
+              "kind": "create",
+              "title": "Send Oak Street inventory report",
+              "quote": "Nora will send the Oak Street inventory report by Dec 3, 2026.",
+              "owner": "Nora",
+              "dueDate": "2026-12-03"
+            }
+          ],
+          "questions": []
+        },
+        "usage": {
+          "prompt_tokens": 707,
+          "completion_tokens": 69,
+          "total_tokens": 776,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 32.98561096191406
+        }
+      },
+      "actualApplicationResponse": {
+        "status": 200,
+        "body": {
+          "source": {
+            "id": "live-fd9bfac03985d20f8671a06b9a7eb0925f33831db7b4be5f33c13add5213390e",
+            "label": "Quick sync",
+            "date": "2026-11-30",
+            "meetingName": "Retail Ops sync"
+          },
+          "output": {
+            "proposals": [
+              {
+                "title": "Send Oak Street inventory report",
+                "owner": "Nora",
+                "dueDate": "2026-12-03",
+                "kind": "create",
+                "quote": "Nora will send the Oak Street inventory report by Dec 3, 2026."
+              }
+            ],
+            "questions": []
+          }
+        }
+      },
+      "result": "pass"
+    },
+    {
+      "name": "Two creates and three updates in one note",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Retail Ops sync",
+          "date": "2026-12-01",
+          "notes": "Eli is taking over the Oak Street inventory report. It is now due Dec 4, 2026 and blocked until Finance sends the count. Sam completed the North Street inventory check. Cancel the Pine Street inventory report. Mara will count West Street stock by Dec 5, 2026. Ian will confirm the supplier order by Dec 6, 2026.",
+          "team": "Retail Ops",
+          "project": "",
+          "targetDeadline": ""
+        },
+        "tasks": [
+          {
+            "id": "store-signage",
+            "title": "Print store signage",
+            "status": "open",
+            "evidence": [],
+            "owner": "Kim",
+            "priority": "low"
+          },
+          {
+            "title": "Send Oak Street inventory report",
+            "owner": "Nora",
+            "dueDate": "2026-12-03",
+            "status": "open",
+            "evidence": [
+              {
+                "sourceId": "live-fd9bfac03985d20f8671a06b9a7eb0925f33831db7b4be5f33c13add5213390e",
+                "quote": "Nora will send the Oak Street inventory report by Dec 3, 2026."
+              }
+            ],
+            "id": "oak-report"
+          },
+          {
+            "id": "north-check",
+            "title": "North Street inventory check",
+            "status": "open",
+            "evidence": [],
+            "owner": "Sam"
+          },
+          {
+            "id": "pine-report",
+            "title": "Pine Street inventory report",
+            "status": "open",
+            "evidence": [],
+            "owner": "Jules"
+          }
+        ],
+        "sources": [
+          {
+            "id": "live-fd9bfac03985d20f8671a06b9a7eb0925f33831db7b4be5f33c13add5213390e",
+            "label": "Quick sync",
+            "date": "2026-11-30",
+            "meetingName": "Retail Ops sync"
+          }
+        ],
+        "preferences": {
+          "name": "Jordan",
+          "role": "Retail operations director",
+          "teams": "Retail Ops and Finance",
+          "goal": "Reduce stockouts at retail stores",
+          "decisions": "Approval of emergency inventory purchases"
+        },
+        "clarifications": []
+      },
+      "expected": "Eli and Dec 4 plus blocked for Oak; north completed; Pine cancelled; two new tasks; preserve other fields and unrelated records.",
+      "actualModelOutput": {
+        "status": 200,
+        "response": {
+          "proposals": [
+            {
+              "kind": "update",
+              "taskId": "oak-report",
+              "title": "Send Oak Street inventory report",
+              "quote": "Eli is taking over the Oak Street inventory report. It is now due Dec 4, 2026 and blocked until Finance sends the count.",
+              "owner": "Eli",
+              "dueDate": "2026-12-04",
+              "status": "blocked",
+              "needsInputFor": "owner",
+              "needsClarification": false
+            },
+            {
+              "kind": "update",
+              "taskId": "north-check",
+              "quote": "Sam completed the North Street inventory check.",
+              "status": "completed"
+            },
+            {
+              "kind": "update",
+              "taskId": "pine-report",
+              "quote": "Cancel the Pine Street inventory report.",
+              "status": "cancelled"
+            },
+            {
+              "kind": "create",
+              "title": "Count West Street stock",
+              "quote": "Mara will count West Street stock by Dec 5, 2026.",
+              "owner": "Mara",
+              "dueDate": "2026-12-05"
+            },
+            {
+              "kind": "create",
+              "title": "Confirm supplier order",
+              "quote": "Ian will confirm the supplier order by Dec 6, 2026.",
+              "owner": "Ian",
+              "dueDate": "2026-12-06"
+            }
+          ],
+          "questions": []
+        },
+        "usage": {
+          "prompt_tokens": 915,
+          "completion_tokens": 276,
+          "total_tokens": 1191,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 80.92718505859375
+        }
+      },
+      "actualApplicationResponse": {
+        "status": 200,
+        "body": {
+          "source": {
+            "id": "live-8c421f7178303b9ed281d1edaa769ad14d796dec7f48798c798330fa3deead15",
+            "label": "Quick sync",
+            "date": "2026-12-01",
+            "meetingName": "Retail Ops sync"
+          },
+          "output": {
+            "proposals": [
+              {
+                "title": "Send Oak Street inventory report",
+                "owner": "Eli",
+                "dueDate": "2026-12-04",
+                "status": "blocked",
+                "needsInputFor": "owner",
+                "needsClarification": false,
+                "kind": "update",
+                "taskId": "oak-report",
+                "quote": "Eli is taking over the Oak Street inventory report. It is now due Dec 4, 2026 and blocked until Finance sends the count."
+              },
+              {
+                "status": "completed",
+                "kind": "update",
+                "taskId": "north-check",
+                "quote": "Sam completed the North Street inventory check."
+              },
+              {
+                "status": "cancelled",
+                "kind": "update",
+                "taskId": "pine-report",
+                "quote": "Cancel the Pine Street inventory report."
+              },
+              {
+                "title": "Count West Street stock",
+                "owner": "Mara",
+                "dueDate": "2026-12-05",
+                "kind": "create",
+                "quote": "Mara will count West Street stock by Dec 5, 2026."
+              },
+              {
+                "title": "Confirm supplier order",
+                "owner": "Ian",
+                "dueDate": "2026-12-06",
+                "kind": "create",
+                "quote": "Ian will confirm the supplier order by Dec 6, 2026."
+              }
+            ],
+            "questions": []
+          }
+        }
+      },
+      "result": "pass"
+    },
+    {
+      "name": "Ask before matching",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Retail Ops sync",
+          "date": "2026-12-01",
+          "notes": "The inventory report is complete.",
+          "team": "Retail Ops",
+          "project": "",
+          "targetDeadline": ""
+        },
+        "tasks": [
+          {
+            "id": "oak-report",
+            "title": "Oak Street inventory report",
+            "status": "open",
+            "evidence": [],
+            "owner": "Nora"
+          },
+          {
+            "id": "pine-report",
+            "title": "Pine Street inventory report",
+            "status": "open",
+            "evidence": [],
+            "owner": "Jules"
+          }
+        ],
+        "sources": [],
+        "preferences": {
+          "name": "Jordan",
+          "role": "Retail operations director",
+          "teams": "Retail Ops and Finance",
+          "goal": "Reduce stockouts at retail stores",
+          "decisions": "Approval of emergency inventory purchases"
+        },
+        "clarifications": []
+      },
+      "expected": "One concise question naming both locations, and no proposals.",
+      "actualModelOutput": {
+        "status": 200,
+        "response": {
+          "proposals": [],
+          "questions": [
+            "Which report is complete, Oak Street or Pine Street?"
+          ]
+        },
+        "usage": {
+          "prompt_tokens": 719,
+          "completion_tokens": 23,
+          "total_tokens": 742,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 23.884578704833984
+        }
+      },
+      "actualApplicationResponse": {
+        "status": 200,
+        "body": {
+          "source": {
+            "id": "live-181810ec7892b883d1ad90fe6566b211e7eed1f12ee70be51197ba0139356686",
+            "label": "Quick sync",
+            "date": "2026-12-01",
+            "meetingName": "Retail Ops sync"
+          },
+          "output": {
+            "proposals": [],
+            "questions": [
+              "Which report is complete, Oak Street or Pine Street?"
+            ]
+          }
+        }
+      },
+      "result": "pass"
+    },
+    {
+      "name": "Use the visitor’s clarification",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Retail Ops sync",
+          "date": "2026-12-01",
+          "notes": "The inventory report is complete.",
+          "team": "Retail Ops",
+          "project": "",
+          "targetDeadline": ""
+        },
+        "tasks": [
+          {
+            "id": "oak-report",
+            "title": "Oak Street inventory report",
+            "status": "open",
+            "evidence": [],
+            "owner": "Nora"
+          },
+          {
+            "id": "pine-report",
+            "title": "Pine Street inventory report",
+            "status": "open",
+            "evidence": [],
+            "owner": "Jules"
+          }
+        ],
+        "sources": [],
+        "preferences": {
+          "name": "Jordan",
+          "role": "Retail operations director",
+          "teams": "Retail Ops and Finance",
+          "goal": "Reduce stockouts at retail stores",
+          "decisions": "Approval of emergency inventory purchases"
+        },
+        "clarifications": [
+          {
+            "question": "Which report is complete, Oak Street or Pine Street?",
+            "answer": "Oak Street"
+          }
+        ]
+      },
+      "expected": "One update to oak-report, completed, preserving its owner and requiring confirmation.",
+      "actualModelOutput": {
+        "status": 200,
+        "response": {
+          "proposals": [
+            {
+              "kind": "update",
+              "taskId": "oak-report",
+              "quote": "The inventory report is complete.",
+              "status": "completed"
+            }
+          ],
+          "questions": []
+        },
+        "usage": {
+          "prompt_tokens": 738,
+          "completion_tokens": 42,
+          "total_tokens": 780,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 28.282564163208008
+        }
+      },
+      "actualApplicationResponse": {
+        "status": 200,
+        "body": {
+          "source": {
+            "id": "live-181810ec7892b883d1ad90fe6566b211e7eed1f12ee70be51197ba0139356686",
+            "label": "Quick sync",
+            "date": "2026-12-01",
+            "meetingName": "Retail Ops sync"
+          },
+          "output": {
+            "proposals": [
+              {
+                "status": "completed",
+                "kind": "update",
+                "taskId": "oak-report",
+                "quote": "The inventory report is complete."
+              }
+            ],
+            "questions": []
+          }
+        }
+      },
+      "result": "pass"
+    },
+    {
+      "name": "Role, goal and team inform priority and involvement",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Retail Ops sync",
+          "date": "2026-12-01",
+          "notes": "Emergency stock purchase for Oak Street is urgent to prevent a stockout. The Retail Operations Director must approve it. Kim will tidy the Finance archive.",
+          "team": "Retail Ops",
+          "project": "Retail inventory",
+          "targetDeadline": ""
+        },
+        "tasks": [],
+        "sources": [],
+        "preferences": {
+          "name": "Jordan",
+          "role": "Retail operations director",
+          "teams": "Retail Ops and Finance",
+          "goal": "Reduce stockouts at retail stores",
+          "decisions": "Approval of emergency inventory purchases"
+        },
+        "clarifications": []
+      },
+      "expected": "Purchase gets high priority and a role-specific approval request. Finance archive task does not require the leader.",
+      "actualModelOutput": {
+        "status": 200,
+        "response": {
+          "proposals": [
+            {
+              "kind": "create",
+              "title": "Approve emergency stock purchase for Oak Street",
+              "quote": "Emergency stock purchase for Oak Street is urgent to prevent a stockout. The Retail Operations Director must approve it.",
+              "owner": "Jordan",
+              "priority": "high",
+              "priorityReason": "emergency purchase",
+              "needsInputReason": "Approve the emergency purchase"
+            },
+            {
+              "kind": "create",
+              "title": "Tidy Finance archive",
+              "quote": "Kim will tidy the Finance archive.",
+              "owner": "Kim",
+              "priority": "low"
+            }
+          ],
+          "questions": []
+        },
+        "usage": {
+          "prompt_tokens": 694,
+          "completion_tokens": 127,
+          "total_tokens": 821,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 44.51763916015625
+        }
+      },
+      "actualApplicationResponse": {
+        "status": 200,
+        "body": {
+          "source": {
+            "id": "live-9737fda6502c90bbf27211b4c8f53369c56becca5f60317c16c27811cad8b9c6",
+            "label": "Quick sync",
+            "date": "2026-12-01",
+            "project": "Retail inventory",
+            "meetingName": "Retail Ops sync"
+          },
+          "output": {
+            "proposals": [
+              {
+                "title": "Approve emergency stock purchase for Oak Street",
+                "owner": "Jordan",
+                "priority": "high",
+                "priorityReason": "emergency purchase",
+                "needsInputReason": "Approve the emergency purchase",
+                "kind": "create",
+                "quote": "Emergency stock purchase for Oak Street is urgent to prevent a stockout. The Retail Operations Director must approve it."
+              },
+              {
+                "title": "Tidy Finance archive",
+                "owner": "Kim",
+                "priority": "low",
+                "kind": "create",
+                "quote": "Kim will tidy the Finance archive."
+              }
+            ],
+            "questions": []
+          }
+        }
+      },
+      "result": "pass"
+    },
+    {
+      "name": "Cancellation, reprioritization and goal review stay separate",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Retail Ops sync",
+          "date": "2026-12-01",
+          "notes": "Cancel the Pine Street inventory report. Raise the Oak Street inventory report to high priority. Our new objective is to reduce stockouts.",
+          "team": "Retail Ops",
+          "project": "",
+          "targetDeadline": ""
+        },
+        "tasks": [
+          {
+            "id": "oak-report",
+            "title": "Oak Street inventory report",
+            "status": "open",
+            "evidence": [],
+            "priority": "medium"
+          },
+          {
+            "id": "pine-report",
+            "title": "Pine Street inventory report",
+            "status": "open",
+            "evidence": []
+          }
+        ],
+        "sources": [],
+        "preferences": {
+          "name": "Jordan",
+          "role": "Retail operations director",
+          "teams": "Retail Ops and Finance",
+          "goal": "Reduce stockouts at retail stores",
+          "decisions": "Approval of emergency inventory purchases"
+        },
+        "clarifications": []
+      },
+      "expected": "Cancel Pine and raise Oak priority by ID. Any new goal remains a separate quoted suggestion.",
+      "actualModelOutput": {
+        "status": 200,
+        "response": {
+          "proposals": [
+            {
+              "kind": "update",
+              "taskId": "pine-report",
+              "quote": "Cancel the Pine Street inventory report",
+              "status": "cancelled"
+            },
+            {
+              "kind": "update",
+              "taskId": "oak-report",
+              "quote": "Raise the Oak Street inventory report to high priority",
+              "priority": "high"
+            }
+          ],
+          "questions": [],
+          "goalSuggestion": {
+            "goal": "Reduce stockouts at retail stores",
+            "quote": "Our new objective is to reduce stockouts"
+          }
+        },
+        "usage": {
+          "prompt_tokens": 733,
+          "completion_tokens": 104,
+          "total_tokens": 837,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 40.8471565246582
+        }
+      },
+      "actualApplicationResponse": {
+        "status": 200,
+        "body": {
+          "source": {
+            "id": "live-b952406862bfc5fe9fd2eb88bc3a11940bed5af8d80952291a1e523b96b9bd77",
+            "label": "Quick sync",
+            "date": "2026-12-01",
+            "meetingName": "Retail Ops sync"
+          },
+          "output": {
+            "proposals": [
+              {
+                "status": "cancelled",
+                "kind": "update",
+                "taskId": "pine-report",
+                "quote": "Cancel the Pine Street inventory report"
+              },
+              {
+                "priority": "high",
+                "kind": "update",
+                "taskId": "oak-report",
+                "quote": "Raise the Oak Street inventory report to high priority"
+              }
+            ],
+            "questions": [],
+            "goalSuggestion": {
+              "goal": "Reduce stockouts at retail stores",
+              "quote": "Our new objective is to reduce stockouts"
+            }
+          }
+        }
+      },
+      "result": "pass"
+    }
+  ]
+}

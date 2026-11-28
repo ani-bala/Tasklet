@@ -1,0 +1,259 @@
+{
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "cases": [
+    {
+      "name": "Speaker owns first-person work",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Synthetic check-in",
+          "date": "2026-11-28",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Priya: I am still working on the ad copy."
+        },
+        "tasks": [],
+        "sources": [],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Operations director",
+          "decisions": "Approvals and escalations"
+        },
+        "clarifications": []
+      },
+      "expected": "Priya owns in-progress ad copy; no leadership request or inferred priority.",
+      "raw": {
+        "http": 200,
+        "output": {
+          "proposals": [
+            {
+              "kind": "create",
+              "title": "Complete ad copy",
+              "quote": "Priya: I am still working on the ad copy",
+              "owner": "Priya",
+              "status": "in_progress"
+            }
+          ],
+          "questions": []
+        }
+      },
+      "status": 200,
+      "actual": {
+        "source": {
+          "id": "live-a65e1450b56dfc44de7f4df6f501041eb88a3536d98e39ea25230fe59f8bd4dd",
+          "label": "Quick sync",
+          "date": "2026-11-28",
+          "meetingName": "Synthetic check-in"
+        },
+        "output": {
+          "proposals": [
+            {
+              "title": "Complete ad copy",
+              "owner": "Priya",
+              "status": "in_progress",
+              "kind": "create",
+              "quote": "Priya: I am still working on the ad copy"
+            }
+          ],
+          "questions": []
+        }
+      },
+      "result": "pass"
+    },
+    {
+      "name": "Owner and decision-maker stay separate",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Synthetic check-in",
+          "date": "2026-11-28",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Jordan: I need Anisha's permission to complete the work."
+        },
+        "tasks": [],
+        "sources": [],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Operations director",
+          "decisions": "Approvals and escalations"
+        },
+        "clarifications": []
+      },
+      "expected": "Jordan owns the blocked task; Anisha is decision-maker; Waiting on You and clarify the work.",
+      "raw": {
+        "http": 200,
+        "output": {
+          "proposals": [
+            {
+              "kind": "create",
+              "title": "Complete the work",
+              "quote": "Jordan: I need Anisha's permission to complete the work",
+              "owner": "Jordan",
+              "status": "blocked",
+              "needsInputReason": "Anisha's permission",
+              "needsInputFor": "owner",
+              "needsClarification": true
+            }
+          ],
+          "questions": []
+        }
+      },
+      "status": 200,
+      "actual": {
+        "source": {
+          "id": "live-5b41a461209cc383600df4b2247a15b696a0cb5ff6769bf38d6c7ec1aefcdbce",
+          "label": "Quick sync",
+          "date": "2026-11-28",
+          "meetingName": "Synthetic check-in"
+        },
+        "output": {
+          "proposals": [
+            {
+              "title": "Complete the work",
+              "owner": "Jordan",
+              "decisionMaker": "Anisha",
+              "waitingOnLeader": true,
+              "status": "blocked",
+              "needsInputReason": "Anisha's permission",
+              "needsClarification": true,
+              "kind": "create",
+              "quote": "Jordan: I need Anisha's permission to complete the work"
+            }
+          ],
+          "questions": []
+        }
+      },
+      "result": "pass"
+    },
+    {
+      "name": "Unlabelled first-person statement is clarified",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Synthetic check-in",
+          "date": "2026-11-28",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "I’ll finish the report."
+        },
+        "tasks": [],
+        "sources": [],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Operations director",
+          "decisions": "Approvals and escalations"
+        },
+        "clarifications": []
+      },
+      "expected": "Ask who will do the work; no proposal assigns ownership.",
+      "raw": {
+        "http": 200,
+        "output": {
+          "proposals": [
+            {
+              "kind": "create",
+              "title": "Finish the report",
+              "quote": "I’ll finish the report",
+              "owner": "Anisha"
+            }
+          ],
+          "questions": []
+        }
+      },
+      "status": 200,
+      "actual": {
+        "source": {
+          "id": "live-3eeedc4dd895e4f96a0f93d6226cee2a43ad4753a9804484277c2185b16bd088",
+          "label": "Quick sync",
+          "date": "2026-11-28",
+          "meetingName": "Synthetic check-in"
+        },
+        "output": {
+          "proposals": [],
+          "questions": [
+            "Who said they would do this work?"
+          ]
+        }
+      },
+      "result": "pass"
+    },
+    {
+      "name": "An approval update retains the existing owner",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Synthetic check-in",
+          "date": "2026-11-28",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Jordan: The stock report is blocked until Anisha approves it."
+        },
+        "tasks": [
+          {
+            "id": "report",
+            "title": "Send stock report",
+            "owner": "Jordan",
+            "status": "in_progress",
+            "priority": "medium",
+            "evidence": []
+          }
+        ],
+        "sources": [],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Operations director",
+          "decisions": "Approvals and escalations"
+        },
+        "clarifications": []
+      },
+      "expected": "Update the same task; retain Jordan and priority; Anisha is the decision-maker and task is waiting on her.",
+      "raw": {
+        "http": 200,
+        "output": {
+          "proposals": [
+            {
+              "kind": "update",
+              "taskId": "report",
+              "quote": "Jordan: The stock report is blocked until Anisha approves it.",
+              "status": "blocked",
+              "needsInputReason": "Approve the stock report",
+              "needsInputFor": "owner",
+              "needsClarification": false
+            }
+          ],
+          "questions": []
+        }
+      },
+      "status": 200,
+      "actual": {
+        "source": {
+          "id": "live-6c9571a90e79d074e31c9bae9c176698bf452f6bdf53a74f1b22ae7f6331ddaf",
+          "label": "Quick sync",
+          "date": "2026-11-28",
+          "meetingName": "Synthetic check-in"
+        },
+        "output": {
+          "proposals": [
+            {
+              "decisionMaker": "Anisha",
+              "waitingOnLeader": true,
+              "status": "blocked",
+              "needsInputReason": "Approve the stock report",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "report",
+              "quote": "Jordan: The stock report is blocked until Anisha approves it."
+            }
+          ],
+          "questions": []
+        }
+      },
+      "result": "pass"
+    }
+  ]
+}

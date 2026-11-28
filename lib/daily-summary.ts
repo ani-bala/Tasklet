@@ -39,7 +39,7 @@ export function getDailySummary(
 
   const highlights = [
     counts.high ? countLabel(counts.high, "high-priority task") : "",
-    counts.decisions ? `${countLabel(counts.decisions, "decision")} waiting on you` : "",
+    counts.decisions ? `${countLabel(counts.decisions, "decision")} for you` : "",
     counts.blocked ? countLabel(counts.blocked, "blocked task") : "",
   ].filter(Boolean);
   const headline = `You have ${new Intl.ListFormat("en-US").format(highlights.length ? highlights : [countLabel(counts.outstanding, "outstanding task")])}.`;

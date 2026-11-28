@@ -25,13 +25,24 @@ Use shared surface, button, field, checkbox, row, and chevron styles. Favor soft
 
 ## Dashboard and controls
 
-- Keep **Waiting on you** above the board. Show what the team needs in a compact group and open the existing task drawer from each request. Resolving input and completing the task are separate actions.
+- Keep **Needs Your Input** above the board. Show what the team needs in a compact group and open the existing task drawer from each request. Resolving input and completing the task are separate actions.
 - Keep High, Medium, and Low priority in three desktop columns, two on tablets where space allows, and one on phones. Use a short action title and leave project, owner, deadline, and essential status visible. Group rows on white surfaces with small priority markers. Completed tasks keep their identity and show a checked control, quieter title, and written status.
 - Use the same field and button styles in first-time onboarding and editable preferences. Ask one concise question per step. Require only the name. Keep preferences local and show a business goal after the visitor provides or approves one.
 - Use the drawer for source evidence and details. Present it as a quiet side panel on larger screens and a full-width surface on mobile. Keep clear keyboard focus, Escape to close, and focus restoration. Use text alongside color cues and give primary controls a minimum 44-pixel touch target.
 
 Check desktop and mobile at every UI milestone, tablet when layouts change, and a real phone before release. Check text wrapping, keyboard actions, contrast, and the reduced-motion experience. [Apple guidance on color](https://developer.apple.com/design/human-interface-guidelines/color) · [Apple guidance on typography](https://developer.apple.com/design/human-interface-guidelines/typography)
 
-## First-time usability
+## Usability across the application
 
-A first-time visitor should be able to complete each workflow without a walkthrough. Give each stage an obvious next action, including the next demo submission after confirmation. Use short, conversational guidance and explain changes with the old and new values and their supporting source. Keep feedback near the action and avoid unnecessary pop-ups or lengthy instructions. Apply this acceptance criterion to the existing demo and all future pages. During review, ask a new visitor to identify what needs their attention from the greeting within five seconds, then let them complete the flow unassisted.
+Design every page and interaction for someone who has never used Tasklet. Make the page’s purpose, available actions, and next step clear from the interface. Use short headings, familiar button labels, and conversational feedback. Keep the layout uncluttered and add contextual guidance beside the relevant action only when it helps. For task changes, show the old and new values and their source.
+
+Reserve the task-level **Waiting on You** label for work explicitly blocked on the current visitor. Use **Needs Your Input** for the dashboard section. Describe the action and its reason in calm language that helps the visitor act proactively.
+
+## First-time journeys
+
+Show a compact, subtle light-blue banner above the populated **Sample workspace**. Use **New to Tasklet?** and “Explore this sample workspace or create your own personalized priority board.” Give both actions clear labels and let them wrap on narrow screens.
+
+- **Create your own** leads to the existing Add updates flow. Reuse saved preferences and the existing onboarding questions. Hide the banner in the personal workspace.
+- **Demo with existing examples** starts the existing guided conversations. Reuse the same dashboard throughout both journeys. Keep sample, demo, and personal data separate and preserve personal work when switching.
+
+Reuse approved components and test both journeys on desktop, tablet, and mobile. During independent review, ask a new visitor to identify what needs attention within five seconds, then let them complete the flow unassisted.

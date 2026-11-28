@@ -4,5 +4,5 @@ import { AddUpdateForm } from "../../components/add-update-form";
 export const metadata: Metadata = { title: "Add updates · Tasklet" };
 
 export default function AddUpdatesPage() {
-  return <AddUpdateForm />;
+  return <AddUpdateForm liveEnabled={process.env.NODE_ENV === "development"} />;
 }

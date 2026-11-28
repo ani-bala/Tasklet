@@ -13,6 +13,9 @@
   --color-action-hover: #0055b4;
   --color-selected: #eaf3ff;
   --color-alert: #a33335;
+  --color-task-upcoming: #365b84;
+  --color-task-success: #386350;
+  --color-task-review: #785719;
   --color-priority-high: #be7778;
   --color-priority-medium: #aa8b55;
   --color-priority-low: #729486;

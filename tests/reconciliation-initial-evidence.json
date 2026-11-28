@@ -1,0 +1,432 @@
+{
+  "model": "@cf/meta/llama-3.1-8b-instruct",
+  "temperature": 0,
+  "modelCalls": 4,
+  "cases": [
+    {
+      "name": "Create from a fresh note",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Retail Ops sync",
+          "date": "2026-11-30",
+          "notes": "Nora will send the Oak Street inventory report by Dec 3, 2026.",
+          "team": "Retail Ops",
+          "project": "",
+          "targetDeadline": ""
+        },
+        "tasks": [
+          {
+            "id": "store-signage",
+            "title": "Print store signage",
+            "status": "open",
+            "evidence": [],
+            "owner": "Kim",
+            "priority": "low"
+          }
+        ],
+        "sources": [],
+        "preferences": {
+          "name": "Jordan",
+          "role": "Retail operations director",
+          "teams": "Retail Ops and Finance",
+          "goal": "Reduce stockouts at retail stores",
+          "decisions": "Approval of emergency inventory purchases"
+        },
+        "clarifications": []
+      },
+      "expected": "One new Oak Street report, Nora, December 3.",
+      "actualModelOutput": {
+        "status": 200,
+        "response": {
+          "proposals": [
+            {
+              "title": "Update task: Print store signage",
+              "owner": "Kim",
+              "priority": "low",
+              "status": "open",
+              "needsInputReason": ",",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "store-signage",
+              "quote": "Nora will send the Oak Street inventory report by Dec 3, 2026."
+            }
+          ],
+          "questions": [],
+          "goalSuggestion": {
+            "goal": "Reduce stockouts at retail stores",
+            "quote": "Reduce stockouts at retail stores"
+          }
+        }
+      },
+      "actualApplicationResponse": {
+        "status": 502,
+        "body": {
+          "error": "Tasklet couldn’t verify the AI response. Your board is unchanged."
+        }
+      },
+      "result": "fail",
+      "reason": "Expected values to be strictly equal:\n\n502 !== 200\n"
+    },
+    {
+      "name": "Two creates and three updates in one note",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Retail Ops sync",
+          "date": "2026-12-01",
+          "notes": "Eli is taking over the Oak Street inventory report. It is now due Dec 4, 2026 and blocked until Finance sends the count. Sam completed the North Street inventory check. Cancel the Pine Street inventory report. Mara will count West Street stock by Dec 5, 2026. Ian will confirm the supplier order by Dec 6, 2026.",
+          "team": "Retail Ops",
+          "project": "",
+          "targetDeadline": ""
+        },
+        "tasks": [
+          {
+            "id": "store-signage",
+            "title": "Print store signage",
+            "status": "open",
+            "evidence": [],
+            "owner": "Kim",
+            "priority": "low"
+          },
+          {
+            "id": "oak-report",
+            "title": "Send the Oak Street inventory report",
+            "status": "open",
+            "evidence": [],
+            "owner": "Nora",
+            "dueDate": "2026-12-03"
+          },
+          {
+            "id": "north-check",
+            "title": "North Street inventory check",
+            "status": "open",
+            "evidence": [],
+            "owner": "Sam"
+          },
+          {
+            "id": "pine-report",
+            "title": "Pine Street inventory report",
+            "status": "open",
+            "evidence": [],
+            "owner": "Jules"
+          }
+        ],
+        "sources": [],
+        "preferences": {
+          "name": "Jordan",
+          "role": "Retail operations director",
+          "teams": "Retail Ops and Finance",
+          "goal": "Reduce stockouts at retail stores",
+          "decisions": "Approval of emergency inventory purchases"
+        },
+        "clarifications": []
+      },
+      "expected": "Eli and Dec 4 plus blocked for Oak; north completed; Pine cancelled; two new tasks; preserve other fields and unrelated records.",
+      "actualModelOutput": {
+        "status": 200,
+        "response": {
+          "proposals": [
+            {
+              "title": "Oak Street inventory report",
+              "owner": "Eli",
+              "dueDate": "2026-12-04",
+              "status": "blocked",
+              "needsInputReason": "Finance needs to send the count",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "oak-report",
+              "quote": "Eli is taking over the Oak Street inventory report. It is now due Dec 4, 2026 and blocked until Finance sends the count."
+            },
+            {
+              "title": "Cancel Pine Street inventory report",
+              "owner": "Jordan",
+              "status": "cancelled",
+              "needsInputReason": "Jordan needs to confirm cancellation",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "pine-report",
+              "quote": "Cancel the Pine Street inventory report."
+            },
+            {
+              "title": "West Street stock count",
+              "owner": "Mara",
+              "dueDate": "2026-12-05",
+              "status": "open",
+              "needsInputReason": "Jordan needs to confirm Mara's count",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "west-count",
+              "quote": "Mara will count West Street stock by Dec 5, 2026."
+            },
+            {
+              "title": "Confirm supplier order",
+              "owner": "Ian",
+              "dueDate": "2026-12-06",
+              "status": "open",
+              "needsInputReason": "Jordan needs to confirm Ian's confirmation",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "supplier-order",
+              "quote": "Ian will confirm the supplier order by Dec 6, 2026."
+            },
+            {
+              "title": "North Street inventory check",
+              "owner": "Sam",
+              "status": "completed",
+              "needsInputReason": "Jordan needs to confirm Sam's completion",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "north-check",
+              "quote": "Sam completed the North Street inventory check."
+            }
+          ],
+          "questions": [],
+          "goalSuggestion": {
+            "goal": "Reduce stockouts at retail stores",
+            "quote": "Reduce stockouts at retail stores"
+          }
+        }
+      },
+      "actualApplicationResponse": {
+        "status": 502,
+        "body": {
+          "error": "Tasklet couldn’t verify the AI response. Your board is unchanged."
+        }
+      },
+      "result": "fail",
+      "reason": "Expected values to be strictly equal:\n\n502 !== 200\n"
+    },
+    {
+      "name": "Ask before matching",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Retail Ops sync",
+          "date": "2026-12-01",
+          "notes": "The inventory report is complete.",
+          "team": "Retail Ops",
+          "project": "",
+          "targetDeadline": ""
+        },
+        "tasks": [
+          {
+            "id": "oak-report",
+            "title": "Oak Street inventory report",
+            "status": "open",
+            "evidence": [],
+            "owner": "Nora"
+          },
+          {
+            "id": "pine-report",
+            "title": "Pine Street inventory report",
+            "status": "open",
+            "evidence": [],
+            "owner": "Jules"
+          }
+        ],
+        "sources": [],
+        "preferences": {
+          "name": "Jordan",
+          "role": "Retail operations director",
+          "teams": "Retail Ops and Finance",
+          "goal": "Reduce stockouts at retail stores",
+          "decisions": "Approval of emergency inventory purchases"
+        },
+        "clarifications": []
+      },
+      "expected": "One concise question naming both locations, and no proposals.",
+      "actualModelOutput": {
+        "status": 200,
+        "response": {
+          "proposals": [
+            {
+              "title": "Oak Street inventory report",
+              "status": "completed",
+              "needsInputReason": ",",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "oak-report",
+              "quote": "The inventory report is complete."
+            }
+          ],
+          "questions": [],
+          "goalSuggestion": {
+            "goal": "Reduce stockouts at retail stores",
+            "quote": "Reduce stockouts at retail stores"
+          }
+        }
+      },
+      "actualApplicationResponse": {
+        "status": 502,
+        "body": {
+          "error": "Tasklet couldn’t verify the AI response. Your board is unchanged."
+        }
+      },
+      "result": "fail",
+      "reason": "Expected values to be strictly equal:\n\n502 !== 200\n"
+    },
+    {
+      "name": "Role, goal and team inform priority and involvement",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Retail Ops sync",
+          "date": "2026-12-01",
+          "notes": "Emergency stock purchase for Oak Street is urgent to prevent a stockout. The Retail Operations Director must approve it. Kim will tidy the Finance archive.",
+          "team": "Retail Ops",
+          "project": "Retail inventory",
+          "targetDeadline": ""
+        },
+        "tasks": [],
+        "sources": [],
+        "preferences": {
+          "name": "Jordan",
+          "role": "Retail operations director",
+          "teams": "Retail Ops and Finance",
+          "goal": "Reduce stockouts at retail stores",
+          "decisions": "Approval of emergency inventory purchases"
+        },
+        "clarifications": []
+      },
+      "expected": "Purchase gets high priority and a role-specific approval request. Finance archive task does not require the leader.",
+      "actualModelOutput": {
+        "status": 200,
+        "response": {
+          "proposals": [
+            {
+              "status": "open",
+              "needsInputReason": "Approval",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "emergency_stock_purchase",
+              "quote": "Emergency stock purchase for Oak Street is urgent to prevent a stockout. The Retail Operations Director must approve it."
+            },
+            {
+              "status": "open",
+              "needsInputReason": "Approval",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "emergency_stock_purchase",
+              "quote": "The Retail Operations Director must approve it."
+            },
+            {
+              "status": "open",
+              "needsInputReason": "Approval",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "emergency_stock_purchase",
+              "quote": "The Retail Operations Director must approve it."
+            },
+            {
+              "status": "open",
+              "needsInputReason": "Approval",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "emergency_stock_purchase",
+              "quote": "The Retail Operations Director must approve it."
+            },
+            {
+              "status": "open",
+              "needsInputReason": "Approval",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "emergency_stock_purchase",
+              "quote": "The Retail Operations Director must approve it."
+            },
+            {
+              "status": "open",
+              "needsInputReason": "Approval",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "emergency_stock_purchase",
+              "quote": "The Retail Operations Director must approve it."
+            },
+            {
+              "status": "open",
+              "needsInputReason": "Approval",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "emergency_stock_purchase",
+              "quote": "The Retail Operations Director must approve it."
+            },
+            {
+              "status": "open",
+              "needsInputReason": "Approval",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "emergency_stock_purchase",
+              "quote": "The Retail Operations Director must approve it."
+            },
+            {
+              "status": "open",
+              "needsInputReason": "Approval",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "emergency_stock_purchase",
+              "quote": "The Retail Operations Director must approve it."
+            },
+            {
+              "status": "open",
+              "needsInputReason": "Approval",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "emergency_stock_purchase",
+              "quote": "The Retail Operations Director must approve it."
+            },
+            {
+              "status": "open",
+              "needsInputReason": "Approval",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "emergency_stock_purchase",
+              "quote": "The Retail Operations Director must approve it."
+            },
+            {
+              "status": "open",
+              "needsInputReason": "Approval",
+              "needsInputFor": "owner",
+              "needsClarification": false,
+              "kind": "update",
+              "taskId": "emergency_stock_purchase",
+              "quote": "The Retail Operations Director must approve it."
+            }
+          ],
+          "questions": [
+            "What is the name of the person who will tidy the Finance archive?"
+          ],
+          "goalSuggestion": {
+            "goal": "Reduce stockouts at retail stores",
+            "quote": "Reduce stockouts at retail stores"
+          }
+        }
+      },
+      "actualApplicationResponse": {
+        "status": 502,
+        "body": {
+          "error": "Tasklet couldn’t verify the AI response. Your board is unchanged."
+        }
+      },
+      "result": "fail",
+      "reason": "Expected values to be strictly equal:\n\n502 !== 200\n"
+    }
+  ]
+}

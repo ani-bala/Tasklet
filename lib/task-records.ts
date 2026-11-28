@@ -10,6 +10,8 @@ const taskFields = z.strictObject({
   title: text,
   project: text.optional(),
   owner: text.optional(),
+  decisionMaker: text.optional(),
+  waitingOnLeader: z.boolean().optional(),
   dueDate: date.optional(),
   priority: z.enum(["high", "medium", "low"]).optional(),
   priorityReason: text.optional(),
@@ -55,11 +57,13 @@ const updateProposal = updateFields.extend({
   quote,
 });
 
-const responseSchema = z.strictObject({
-  proposals: z.array(z.discriminatedUnion("kind", [createProposal, updateProposal])),
-  questions: z.array(text),
+export const responseSchema = z.strictObject({
+  proposals: z.array(z.discriminatedUnion("kind", [createProposal, updateProposal])).max(12),
+  questions: z.array(text.max(240)).max(4),
+  goalSuggestion: z.strictObject({ goal: text.max(200), quote }).optional(),
 });
 
+export type ProposalResponse = z.infer<typeof responseSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type Source = z.infer<typeof sourceSchema>;
 export type Workspace = z.infer<typeof workspaceSchema>;
@@ -71,6 +75,7 @@ export function editTask(task: Task, input: TaskEdit): Task {
   const fields = editFields.parse(input);
   const { id, latestChange: _latestChange, ...before } = task;
   const after = { ...before, ...fields, status: fields.status ?? before.status };
+  if (fields.status && fields.status !== "blocked") delete after.waitingOnLeader;
   if (fields.owner && after.needsInputFor === "owner") {
     delete after.needsInputReason;
     delete after.needsInputFor;
@@ -93,7 +98,11 @@ export function validateProposals(
 ) {
   const taskIds = new Set(tasks.map((task) => task.id));
 
-  return responseSchema.superRefine(({ proposals }, context) => {
+  return responseSchema.superRefine(({ proposals, goalSuggestion }, context) => {
+    const targets = new Set<string>();
+    if (goalSuggestion && !sourceText.includes(goalSuggestion.quote)) {
+      context.addIssue({ code: "custom", path: ["goalSuggestion", "quote"], message: "The goal quote must appear verbatim in the submitted source." });
+    }
     for (const [index, proposal] of proposals.entries()) {
       if (!sourceText.includes(proposal.quote)) {
         context.addIssue({
@@ -106,6 +115,10 @@ export function validateProposals(
       if (proposal.kind === "update") {
         const { kind: _kind, taskId, quote: _quote, ...changes } = proposal;
 
+        if (targets.has(taskId)) {
+          context.addIssue({ code: "custom", path: ["proposals", index, "taskId"], message: "Propose at most one update per task." });
+        }
+        targets.add(taskId);
         if (!taskIds.has(taskId)) {
           context.addIssue({
             code: "custom",
@@ -161,6 +174,7 @@ export function applyConfirmedProposals(
       const index = nextTasks.findIndex((task) => task.id === taskId);
       const { id, latestChange: _latestChange, ...before } = nextTasks[index];
       const after = { ...before, ...changes, evidence: [...before.evidence, entry] };
+      if (changes.status && changes.status !== "blocked") delete after.waitingOnLeader;
       nextTasks[index] = taskSchema.parse({ ...after, id, latestChange: { before, after } });
     }
   }

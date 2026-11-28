@@ -12,13 +12,8 @@ import { demoSubmissions, demoSupplierTaskId, demoTaskId } from "../lib/demo-sub
 import { preferenceFields, preferencesSchema } from "../lib/workspace-preferences";
 import type { WorkspacePreferences } from "../lib/workspace-preferences";
 
-const statusLabels: Record<Task["status"], string> = {
-  open: "Open",
-  in_progress: "In progress",
-  blocked: "Blocked",
-  completed: "Completed",
-  cancelled: "Cancelled",
-};
+import { statusLabels, taskIndicators } from "../lib/task-indicators";
+
 const priorityGroups = [
   { key: "high", label: "High priority", accent: "bg-priority-high" },
   { key: "medium", label: "Medium priority", accent: "bg-priority-medium" },
@@ -32,13 +27,6 @@ const localDate = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "lo
 function timeGreeting(date: Date) {
   const hour = date.getHours();
   return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-}
-
-function deadline(task: Task, date: string) {
-  if (!task.dueDate) return "No deadline";
-  if (!isClosed(task) && task.dueDate < date) return `Overdue · ${shortDate.format(new Date(task.dueDate))}`;
-  if (task.dueDate === date) return "Due today";
-  return `Due ${shortDate.format(new Date(task.dueDate))}`;
 }
 
 export function PriorityBoard({ date }: { date: string }) {
@@ -118,6 +106,7 @@ export function PriorityBoard({ date }: { date: string }) {
   const summary = getDailySummary(tasks, today, resolved);
   const greeting = localTime ? timeGreeting(localTime) : "Hello";
   const selected = tasks.find((task) => task.id === selectedId);
+  const selectedIndicators = selected && taskIndicators(selected, today, preferences, resolved[selected.id]);
   const submission = demo ? demoSubmissions[demo.index] : undefined;
   const proposal = submission?.response.proposals[0];
   const currentDemoTask = proposal?.taskId ? tasks.find((task) => task.id === proposal.taskId) : undefined;
@@ -297,7 +286,7 @@ export function PriorityBoard({ date }: { date: string }) {
 
         <aside aria-labelledby="input-title" className="tasklet-surface mt-10 px-5 py-5 sm:px-6">
           <h2 id="input-title" tabIndex={-1} className="text-xl font-semibold tracking-tight text-ink">
-            Waiting on you
+            Needs Your Input
           </h2>
           <p className="mt-1 text-sm text-muted">Decisions, approvals and feedback your team needs from you.</p>
           {decisions.length === 0 ? (
@@ -346,7 +335,9 @@ export function PriorityBoard({ date }: { date: string }) {
                   </h3>
                   {group.length === 0 ? <p className="px-4 pt-2 pb-4 text-sm text-muted">No tasks here.</p> : (
                     <ul className="divide-y divide-divider px-2 pb-2">
-                      {group.map((task) => (
+                      {group.map((task) => {
+                        const indicators = taskIndicators(task, today, preferences, resolved[task.id]);
+                        return (
                         <li key={task.id} className="tasklet-row flex min-w-0 items-start py-2">
                           <label className={`tasklet-check ${task.status === "cancelled" ? "cursor-default" : "cursor-pointer"}`}>
                             <input type="checkbox" checked={task.status === "completed"} disabled={task.status === "cancelled"}
@@ -366,12 +357,13 @@ export function PriorityBoard({ date }: { date: string }) {
                               <span className="break-words text-muted">{task.owner ?? "Unassigned"}</span>
                             </span>
                             <span className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-sm text-muted">
-                              {task.dueDate && <span className={!isClosed(task) && task.dueDate < today ? "font-semibold text-alert" : !isClosed(task) && task.dueDate === today ? "font-semibold text-action" : undefined}>{deadline(task, today)}</span>}
-                              {task.status !== "open" && <span className={task.status === "blocked" ? "font-semibold text-alert" : undefined}>{statusLabels[task.status]}</span>}
+                              {task.dueDate && <span className={indicators.deadline.tone}>{indicators.deadline.label}</span>}
+                              {[indicators.status, ...indicators.flags].map(({ label, tone }) => <span key={label} className={tone}>{label}</span>)}
                             </span>
                           </button>
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
                   )}
                 </section>
@@ -382,7 +374,7 @@ export function PriorityBoard({ date }: { date: string }) {
       </main>
 
       <dialog ref={dialog} aria-labelledby="drawer-title" onClose={() => { if (opener.current?.isConnected) opener.current.focus(); else document.getElementById("input-title")?.focus(); }} className="task-drawer fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-lg overflow-y-auto bg-surface p-0 text-ink">
-        {selected && (
+        {selected && selectedIndicators && (
           <div className="px-6 py-6 sm:px-8">
             <div className="flex items-center justify-between gap-4">
               <p className="text-sm font-semibold text-muted">{selected.project ?? "Task details"}</p>
@@ -433,15 +425,19 @@ export function PriorityBoard({ date }: { date: string }) {
             )}
             <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 rounded-2xl bg-canvas p-5 text-sm">
               {[
-                ["Owner", selected.owner ?? "Unassigned"],
-                ["Deadline", selected.dueDate ? shortDate.format(new Date(selected.dueDate)) : "No deadline"],
-                ["Status", statusLabels[selected.status]],
-                ["Priority", selected.priority ? selected.priority[0].toUpperCase() + selected.priority.slice(1) : "Not set"],
-              ].map(([label, value]) => (
-                <div key={label}><dt className="text-muted">{label}</dt><dd className="mt-1 break-words font-semibold">{value}</dd></div>
+                { label: "Owner", value: selected.owner ?? "Unassigned" },
+                ...(selected.decisionMaker ? [{ label: "Decision-maker", value: selected.decisionMaker }] : []),
+                { label: "Deadline", value: selectedIndicators.deadline.label, tone: selectedIndicators.deadline.tone },
+                { label: "Status", value: selectedIndicators.status.label, tone: selectedIndicators.status.tone },
+                { label: "Priority", value: selected.priority ? selected.priority[0].toUpperCase() + selected.priority.slice(1) : "Not set" },
+              ].map(({ label, value, tone }) => (
+                <div key={label}><dt className="text-muted">{label}</dt><dd className={`mt-1 break-words font-semibold ${tone ?? ""}`}>{value}</dd></div>
               ))}
             </dl>
-            {demo && (!selected.owner || !selected.dueDate || selected.needsClarification) && (
+            {selectedIndicators.flags.length > 0 && <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+              {selectedIndicators.flags.map(({ label, tone }) => <span className={tone} key={label}>{label}</span>)}
+            </div>}
+            {(!selected.owner || !selected.dueDate || selected.needsClarification) && (
               <section className="mt-6">
                 <h3 className="font-semibold">Gaps to resolve</h3>
                 <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted">
@@ -453,7 +449,7 @@ export function PriorityBoard({ date }: { date: string }) {
             )}
             {selected.needsInputReason && (
               <section className="mt-7">
-                <h3 className="font-semibold">{resolved[selected.id] ? "Input resolved" : "Waiting on you"}</h3>
+                <h3 className="font-semibold">{resolved[selected.id] ? "Input resolved" : "Needs Your Input"}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted">{selected.needsInputReason}</p>
                 {selected.needsInputFor !== "owner" && <button type="button" onClick={() => {
                   const next = { ...resolved, [selected.id]: !resolved[selected.id] };
