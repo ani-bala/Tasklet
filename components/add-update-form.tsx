@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { localCalendarDate, sourceTypes, updateInputSchema } from "../lib/update-input";
 import type { UpdateInput } from "../lib/update-input";
-import { applyConfirmedProposals, responseSchema, sourceSchema } from "../lib/task-records";
-import type { ProposalResponse, Source, Workspace } from "../lib/task-records";
+import { confirmWorkspaceUpdate, rememberClarifications, responseSchema, sourceSchema } from "../lib/task-records";
+import type { ProposalResponse, SavedClarification, Source, Workspace } from "../lib/task-records";
 import { preferencesSchema } from "../lib/workspace-preferences";
 import { useWorkspace } from "./workspace-provider";
 
@@ -21,9 +21,31 @@ const contextFields = [
   { key: "project", label: "Project or initiative", placeholder: "e.g. Supplier review" },
 ] as const;
 
+type Review = { source: Source; output: ProposalResponse; baseline: Workspace };
+
+function ProposalList({ proposals, tasks }: { proposals: ProposalResponse["proposals"]; tasks: Workspace["tasks"] }) {
+  return proposals.map((change, index) => {
+    const existing = change.kind === "update" ? tasks.find(({ id }) => id === change.taskId) : undefined;
+    return <div key={index} className="rounded-control bg-canvas p-4 text-sm">
+      <p className="font-semibold">{existing ? "Update" : "New task"} · {existing?.title ?? change.title}</p>
+      <dl className="mt-2 grid gap-1">
+        {Object.entries(change).filter(([key]) => key in labels).map(([key, value]) => {
+          const before = existing?.[key as keyof typeof existing];
+          return <div key={key}><dt className="inline font-medium">{labels[key]}: </dt><dd className="inline break-words">{typeof before === "string" ? `${before} → ` : ""}{String(value).replaceAll("_", " ")}</dd></div>;
+        })}
+      </dl>
+      <p className="mt-2 break-words text-muted">“{change.quote}”</p>
+    </div>;
+  });
+}
+
+function respondentLabel(item: SavedClarification) {
+  return item.leaderDecision ? "Your decision" : item.respondent ? `Ask ${item.respondent}` : "Respondent unknown";
+}
+
 export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
   const { workspace, loaded, saveWorkspace, storageMessage } = useWorkspace();
-  const [proposal, setProposal] = useState<{ source: Source; output: ProposalResponse; baseline: Workspace }>();
+  const [proposal, setProposal] = useState<Review>();
   const [clarifications, setClarifications] = useState<{ question: string; answer: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -32,8 +54,19 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
   const [type, setType] = useState<UpdateInput["type"]>("scheduled");
   const [review, setReview] = useState<UpdateInput>();
   const [error, setError] = useState("");
+  const [activeQuestion, setActiveQuestion] = useState<string>();
+  const [answerReview, setAnswerReview] = useState<Review>();
+  const [questionMessage, setQuestionMessage] = useState("");
+  const pending = workspace.pendingClarifications ?? [];
+  const legacyQuestions = proposal?.output.questions.filter((question) => typeof question === "string") ?? [];
+  const newQuestions = review && proposal ? proposal.output.questions.flatMap((question): SavedClarification[] =>
+    typeof question === "string" ? [] : [{ ...question, source: proposal.source,
+      type: review.type, team: review.team, id: JSON.stringify([proposal.source.id, question.quote]) }]) : [];
 
   useEffect(() => setToday(localCalendarDate(new Date())), []);
+  useEffect(() => {
+    if (activeQuestion) document.getElementById("active-question-title")?.focus();
+  }, [activeQuestion]);
 
   function prepareUpdate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,16 +77,19 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
       return;
     }
     setError("");
+    setSaved(false);
     setReview(result.data);
     setProposal(undefined);
     setClarifications([]);
     setAcceptGoal(false);
   }
 
-  async function processUpdate(answers = clarifications) {
-    if (!review || !loaded || busy) return;
+  async function requestReview(input: UpdateInput, answers: typeof clarifications,
+    deferred?: { item: SavedClarification; targetId: string }): Promise<Review | undefined> {
+    if (!loaded || busy) return;
     setBusy(true);
-    setError("");
+    const report = deferred ? setQuestionMessage : setError;
+    report("");
     try {
       let preferences;
       try {
@@ -66,29 +102,46 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
       const { tasks, sources } = workspace;
       const response = await fetch("/api/process", {
         method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
-        body: JSON.stringify({ input: review, tasks: tasks.map(({ latestChange: _previous, ...task }) => task), sources, preferences, clarifications: answers }),
+        body: JSON.stringify({
+          input,
+          tasks: tasks.map(({ latestChange, ...task }) => ({
+            ...task,
+            latestChange: latestChange && {
+              before: { ...latestChange.before, evidence: [] },
+              after: { ...latestChange.after, evidence: [] },
+            },
+          })),
+          sources, preferences, clarifications: answers, deferred,
+        }),
         signal: AbortSignal.timeout(25_000),
       });
       const payload = await response.json();
       if (!response.ok) {
-        setError(typeof payload.error === "string" ? payload.error : "AI is unavailable. Your board is unchanged.");
+        report(typeof payload.error === "string" ? payload.error : "AI is unavailable. Your board is unchanged.");
         return;
       }
-      setProposal({ source: sourceSchema.parse(payload.source), output: responseSchema.parse(payload.output), baseline: workspace });
-      setClarifications(answers);
-      setAcceptGoal(false);
+      return { source: sourceSchema.parse(payload.source), output: responseSchema.parse(payload.output), baseline: workspace };
     } catch {
-      setError("AI couldn’t finish this update. Your board is unchanged. Try again.");
+      report("AI couldn’t finish this update. Your board is unchanged. Try again.");
     } finally {
       setBusy(false);
     }
+  }
+
+  async function processUpdate(answers = clarifications) {
+    if (!review) return;
+    const result = await requestReview(review, answers);
+    if (!result) return;
+    setProposal(result);
+    setClarifications(answers);
+    setAcceptGoal(false);
   }
 
   function answerQuestions(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!proposal) return;
     const values = new FormData(event.currentTarget);
-    const answers = proposal.output.questions.map((question, index) => ({ question, answer: String(values.get(String(index)) ?? "").trim() }));
+    const answers = legacyQuestions.map((question, index) => ({ question, answer: String(values.get(String(index)) ?? "").trim() }));
     if (answers.some(({ answer }) => !answer)) {
       setError("Answer each question to continue.");
       return;
@@ -98,20 +151,9 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
 
   function confirmProposal() {
     if (!review || !proposal || busy) return;
-    if (workspace !== proposal.baseline) {
-      setProposal(undefined);
-      setError("Your board changed while you were reviewing. Get fresh suggestions before saving.");
-      return;
-    }
     try {
       const { source, output } = proposal;
-      const tasks = applyConfirmedProposals(workspace.tasks, source, review.notes, output, () => crypto.randomUUID());
-      const resolved = { ...workspace.resolved };
-      for (const change of output.proposals) {
-        if (change.kind === "update" && change.needsInputReason && workspace.tasks.find(({ id }) => id === change.taskId)?.needsInputReason !== change.needsInputReason) {
-          delete resolved[change.taskId];
-        }
-      }
+      const next = confirmWorkspaceUpdate(workspace, proposal.baseline, source, review.notes, output, () => crypto.randomUUID());
       if (acceptGoal && output.goalSuggestion) {
         const stored = localStorage.getItem("tasklet.workspace-preferences");
         const current = preferencesSchema.safeParse(stored ? JSON.parse(stored) : undefined);
@@ -121,11 +163,60 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
         }
         localStorage.setItem("tasklet.workspace-preferences", JSON.stringify({ ...current.data, goal: output.goalSuggestion.goal }));
       }
-      if (output.proposals.length) saveWorkspace({ ...workspace, tasks, resolved, sources: [...workspace.sources, source] });
+      if (output.proposals.length || newQuestions.length) saveWorkspace(rememberClarifications(next, newQuestions));
       setSaved(true);
       setError("");
     } catch {
-      setError("Tasklet couldn’t save those changes. Review the note and try again.");
+      setError("Tasklet couldn’t save those changes. Check your board and review the note again.");
+    }
+  }
+
+  function openQuestion(item: SavedClarification) {
+    if (!pending.some(({ id }) => id === item.id)) saveWorkspace(rememberClarifications(workspace, [item]));
+    setActiveQuestion(item.id);
+    setAnswerReview(undefined);
+    setQuestionMessage("");
+  }
+
+  async function reviewAnswer(event: FormEvent<HTMLFormElement>, item: SavedClarification) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const targetId = String(fields.get("targetId") ?? "");
+    const target = workspace.tasks.find(({ id }) => id === targetId);
+    const answer = String(fields.get("answer") ?? "").trim() || (target ? `${target.title} · ${target.project ?? ""}` : "");
+    if (!answer) {
+      setQuestionMessage("Add an answer to review this question.");
+      return;
+    }
+    setAnswerReview(undefined);
+    const input = { type: item.type, date: item.source.date, name: item.source.meetingName ?? "",
+      team: item.team, project: item.source.project ?? "", targetDeadline: "", notes: item.quote };
+    const result = await requestReview(input, [{ question: item.question, answer }], { item, targetId });
+    if (!result) return;
+    if (!result.output.proposals.length || result.output.questions.length) {
+      const nextQuestion = result.output.questions[0];
+      setQuestionMessage(typeof nextQuestion === "string" ? nextQuestion :
+        nextQuestion?.question ?? "Tasklet still needs more detail. Try another answer or come back later.");
+      return;
+    }
+    setAnswerReview(result);
+  }
+
+  function confirmAnswer(item: SavedClarification) {
+    if (!answerReview || busy) return;
+    try {
+      const { source, output, baseline } = answerReview;
+      saveWorkspace(confirmWorkspaceUpdate(workspace, baseline, source, item.quote, output, () => crypto.randomUUID(), item));
+      setProposal((current) => current?.source.id === item.source.id ? {
+        ...current, output: { ...current.output,
+          questions: current.output.questions.filter((entry) => typeof entry === "string" || entry.quote !== item.quote) },
+      } : current);
+      setActiveQuestion(undefined);
+      setAnswerReview(undefined);
+      setQuestionMessage("Change applied.");
+    } catch {
+      setAnswerReview(undefined);
+      setQuestionMessage("The board changed before this could be saved. Review your answer again.");
     }
   }
 
@@ -192,10 +283,10 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
             {error && <p role="alert" className="mt-3 text-sm text-alert">{error}</p>}
             {busy && <p role="status" className="mt-3 text-sm text-muted">Reviewing your note…</p>}
             {!liveEnabled && <p className="mt-4 text-sm text-muted">Live processing is available only in the local preview. Your board is unchanged.</p>}
-            {proposal?.output.questions.length ? (
-              <form key={JSON.stringify(proposal.output.questions)} onSubmit={answerQuestions} className="mt-4 grid gap-3">
+            {legacyQuestions.length ? (
+              <form key={JSON.stringify(legacyQuestions)} onSubmit={answerQuestions} className="mt-4 grid gap-3">
                 <h3 className="font-semibold">One more detail</h3>
-                {proposal.output.questions.map((question, index) => (
+                {legacyQuestions.map((question, index) => (
                   <label className="grid gap-1.5 text-sm" key={index}>{question}
                     <input name={String(index)} className="tasklet-field w-full" required maxLength={300} />
                   </label>
@@ -205,29 +296,30 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
             ) : proposal && (
               <div className="mt-4 grid gap-4">
                 <h3 className="font-semibold">Proposed changes</h3>
-                {!proposal.output.proposals.length && <p className="text-sm text-muted">No task changes found.</p>}
-                {proposal.output.proposals.map((change, index) => {
-                  const existing = change.kind === "update" ? workspace.tasks.find(({ id }) => id === change.taskId) : undefined;
-                  return <div key={index} className="rounded-control bg-canvas p-4 text-sm">
-                    <p className="font-semibold">{existing ? "Update" : "New task"} · {existing?.title ?? change.title}</p>
-                    <dl className="mt-2 grid gap-1">
-                      {Object.entries(change).filter(([key]) => key in labels).map(([key, value]) => {
-                        const before = existing?.[key as keyof typeof existing];
-                        return <div key={key}><dt className="inline font-medium">{labels[key]}: </dt><dd className="inline break-words">{typeof before === "string" ? `${before} → ` : ""}{String(value).replaceAll("_", " ")}</dd></div>;
-                      })}
-                    </dl>
-                    <p className="mt-2 break-words text-muted">“{change.quote}”</p>
-                  </div>;
-                })}
+                {!proposal.output.proposals.length && <p className="text-sm text-muted">{newQuestions.length ? "Some details still need an answer." : "No task changes found."}</p>}
+                <ProposalList proposals={proposal.output.proposals} tasks={workspace.tasks} />
                 {proposal.output.goalSuggestion && (
                   <label className="flex min-h-11 items-start gap-3 text-sm">
                     <input type="checkbox" className="mt-1 size-4" checked={acceptGoal} onChange={(event) => setAcceptGoal(event.currentTarget.checked)} />
                     <span>Use this suggested goal: <strong>{proposal.output.goalSuggestion.goal}</strong><br />“{proposal.output.goalSuggestion.quote}”</span>
                   </label>
                 )}
-                {(proposal.output.proposals.length > 0 || acceptGoal) && <button type="button" onClick={confirmProposal} className="tasklet-button tasklet-button-primary justify-self-start">Confirm changes</button>}
+                {(proposal.output.proposals.length > 0 || acceptGoal) && <button type="button" disabled={busy} onClick={confirmProposal} className="tasklet-button tasklet-button-primary justify-self-start">{newQuestions.length ? "Confirm clear changes" : "Confirm changes"}</button>}
               </div>
             )}
+            {newQuestions.filter((item) => !pending.some(({ id }) => id === item.id)).map((item) => (
+              <div key={item.id} className="mt-4 rounded-control bg-canvas p-4 text-sm">
+                <p className="font-semibold">{item.question}</p>
+                <p className="mt-1 text-muted">{respondentLabel(item)}</p>
+                <div className="mt-2 flex flex-wrap">
+                  {!item.requiresNewSource && <button type="button" disabled={busy} className="tasklet-button" onClick={() => openQuestion(item)}>Answer now</button>}
+                  <button type="button" disabled={busy} className="tasklet-button" onClick={() => {
+                    saveWorkspace(rememberClarifications(workspace, [item]));
+                    setQuestionMessage("Question saved for later.");
+                  }}>Save for later</button>
+                </div>
+              </div>
+            ))}
             <div className="mt-3 flex flex-wrap gap-2">
               {liveEnabled && !proposal && <button type="button" disabled={busy || !loaded} onClick={() => void processUpdate()} className="tasklet-button tasklet-button-primary">Find task changes</button>}
               <button type="button" disabled={busy} className="tasklet-button" onClick={() => { setReview(undefined); setProposal(undefined); setError(""); }}>{proposal ? "Dismiss changes" : "Edit update"}</button>
@@ -240,6 +332,60 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
           {storageMessage && <p className="mt-2 text-sm text-muted">{storageMessage}</p>}
           <Link href="/" className="tasklet-button tasklet-button-primary mt-3">See your board</Link>
         </section>}
+        {(pending.length > 0 || questionMessage) && (
+          <section id="saved-questions" aria-labelledby="saved-questions-title" className="tasklet-surface mt-6 p-5 sm:p-7">
+            <h2 id="saved-questions-title" className="text-xl font-semibold tracking-tight">Saved questions</h2>
+            {questionMessage && <p role="status" className="mt-2 text-sm text-muted">{questionMessage}</p>}
+            {storageMessage && <p role="status" className="mt-2 text-sm text-muted">{storageMessage}</p>}
+            {pending.map((item) => (
+              <div key={item.id} className="mt-3 rounded-control bg-canvas p-4 text-sm">
+                <p id={activeQuestion === item.id ? "active-question-title" : undefined}
+                  tabIndex={activeQuestion === item.id ? -1 : undefined} className="font-semibold">{item.question}</p>
+                <p className="mt-1 text-muted">{respondentLabel(item)} · {item.source.meetingName ?? item.source.label} · {item.source.date}</p>
+                {activeQuestion !== item.id ? (
+                  <div className="mt-2 flex flex-wrap">
+                    {liveEnabled && !item.requiresNewSource && <button type="button" disabled={busy} className="tasklet-button" onClick={() => openQuestion(item)}>Answer now</button>}
+                    <button type="button" disabled={busy} className="tasklet-button" onClick={() => {
+                      saveWorkspace({ ...workspace, pendingClarifications: pending.filter(({ id }) => id !== item.id) });
+                      setProposal((current) => current?.source.id === item.source.id ? {
+                        ...current, output: { ...current.output,
+                          questions: current.output.questions.filter((entry) => typeof entry === "string" || entry.quote !== item.quote) },
+                      } : current);
+                      setQuestionMessage("Question dismissed.");
+                    }}>Dismiss question</button>
+                  </div>
+                ) : (
+                  <div className="mt-3 grid gap-3">
+                    <blockquote className="break-words text-muted">“{item.quote}”</blockquote>
+                    {answerReview ? <>
+                      <ProposalList proposals={answerReview.output.proposals} tasks={workspace.tasks} />
+                      <button type="button" disabled={busy} className="tasklet-button tasklet-button-primary justify-self-start" onClick={() => confirmAnswer(item)}>Confirm answer and change</button>
+                    </> : (
+                      <form className="grid gap-3" onSubmit={(event) => void reviewAnswer(event, item)}>
+                        {item.candidateIds.length > 0 && <label className="grid gap-1.5">Which task does this refer to?
+                          <select name="targetId" defaultValue="" required className="tasklet-field w-full">
+                            <option value="" disabled>Choose a task</option>
+                            {workspace.tasks.filter(({ id }) => item.candidateIds.includes(id)).map((task) => (
+                              <option key={task.id} value={task.id}>{[task.title, task.project, task.owner].filter(Boolean).join(" · ")}</option>
+                            ))}
+                          </select>
+                        </label>}
+                        <label className="grid gap-1.5">{item.candidateIds.length > 1 ? "Anything to add? (optional)" : "Your answer"}
+                          <input name="answer" maxLength={300} required={item.candidateIds.length <= 1} className="tasklet-field w-full" />
+                        </label>
+                        <button type="submit" disabled={busy} className="tasklet-button tasklet-button-primary justify-self-start">{busy ? "Reviewing…" : "Review answer"}</button>
+                      </form>
+                    )}
+                    <button type="button" disabled={busy} className="tasklet-button justify-self-start" onClick={() => {
+                      setActiveQuestion(undefined);
+                      setAnswerReview(undefined);
+                    }}>Come back later</button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </section>
+        )}
       </main>
     </>
   );

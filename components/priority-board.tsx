@@ -103,7 +103,8 @@ export function PriorityBoard({ date }: { date: string }) {
   );
   const today = localTime ? localCalendarDate(localTime) : date;
   const decisions = ranked.filter((task) => needsDecision(task, resolved) || needsReview(task));
-  const summary = getDailySummary(tasks, today, resolved);
+  const leaderQuestions = demo ? [] : (workspace.pendingClarifications ?? []).filter((item) => item.leaderDecision);
+  const summary = getDailySummary(tasks, today, resolved, leaderQuestions.length);
   const greeting = localTime ? timeGreeting(localTime) : "Hello";
   const selected = tasks.find((task) => task.id === selectedId);
   const selectedIndicators = selected && taskIndicators(selected, today, preferences, resolved[selected.id]);
@@ -289,7 +290,7 @@ export function PriorityBoard({ date }: { date: string }) {
             Needs Your Input
           </h2>
           <p className="mt-1 text-sm text-muted">Decisions, approvals and feedback your team needs from you.</p>
-          {decisions.length === 0 ? (
+          {decisions.length === 0 && leaderQuestions.length === 0 ? (
             <p className="mt-2 text-sm text-muted">No decisions waiting.</p>
           ) : (
             <ul className="mt-3 grid gap-2 sm:grid-cols-2 sm:gap-4">
@@ -305,6 +306,17 @@ export function PriorityBoard({ date }: { date: string }) {
                   </button>
                 </li>
               ))}
+              {leaderQuestions.map((item) => (
+                <li key={item.id} className="min-w-0">
+                  <Link href="/add-updates#saved-questions" className="tasklet-row flex min-h-11 items-center justify-between gap-3 bg-canvas px-4 py-3 text-sm hover:bg-selected">
+                    <span className="min-w-0 break-words">
+                      <span className="block font-semibold text-ink">{item.question}</span>
+                      <span className="mt-0.5 block text-muted">Your decision · {item.source.meetingName ?? item.source.label}</span>
+                    </span>
+                    <span aria-hidden="true" className="tasklet-chevron" />
+                  </Link>
+                </li>
+              ))}
             </ul>
           )}
         </aside>
@@ -312,12 +324,12 @@ export function PriorityBoard({ date }: { date: string }) {
         <section aria-labelledby="tasks-title" className="mt-9">
           <div className="flex flex-wrap items-center justify-between gap-x-3">
             <h2 id="tasks-title" className="text-2xl font-semibold tracking-tight text-ink">Priority board</h2>
-            {!demo && loaded && (tasks.length > 0 || visibleSources.length > 0) && <button type="button" className="tasklet-button" onClick={() => setConfirmReset(true)}>Reset workspace</button>}
+            {!demo && loaded && (tasks.length > 0 || visibleSources.length > 0 || workspace.pendingClarifications?.length) ? <button type="button" className="tasklet-button" onClick={() => setConfirmReset(true)}>Reset workspace</button> : null}
           </div>
           {workspaceMessage && <p role="status" className="mt-2 text-sm text-muted">{workspaceMessage}</p>}
           {!demo && confirmReset && (
             <div className="tasklet-surface mt-3 p-4">
-              <p className="text-sm">Clear this browser’s tasks, source evidence, and task changes? Your preferences will stay saved.</p>
+              <p className="text-sm">Clear this browser’s tasks, source evidence, saved questions, and task changes? Your preferences will stay saved.</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button type="button" className="tasklet-button tasklet-button-primary" onClick={() => { saveWorkspace({ tasks: [], sources: [], resolved: {}, includesSampleData: false }); setConfirmReset(false); }}>Clear workspace</button>
                 <button type="button" className="tasklet-button" onClick={() => setConfirmReset(false)}>Keep workspace</button>

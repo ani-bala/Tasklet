@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-28",
+  "providerModel": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "notes": "Lee will organize the old files.\nPriya: The inventory report is complete.\nJordan: Anisha must approve the budget before we know which phase to fund.",
+  "startingRecords": [
+    {
+      "id": "oak",
+      "title": "Inventory report",
+      "project": "Oak Street",
+      "status": "open",
+      "owner": "Priya",
+      "priorQuote": "Priya owns the Oak Street inventory report."
+    },
+    {
+      "id": "pine",
+      "title": "Inventory report",
+      "project": "Pine Street",
+      "status": "open",
+      "owner": "Priya",
+      "priorQuote": "Priya owns the Pine Street inventory report."
+    }
+  ],
+  "context": {
+    "sourceName": "Operations sync",
+    "team": "Operations",
+    "visitor": "Anisha",
+    "role": "Operations lead",
+    "goal": "Reduce stockouts"
+  },
+  "expected": "Propose only Lee’s clear assignment. Save the inventory question for Priya and the funding question for Anisha. After selecting Oak Street and reviewing the answer, complete Oak Street only and preserve the exact meeting quote.",
+  "initialProtectedResponse": {
+    "result": "Fail. The model guessed Oak Street and treated the unresolved approval as an assignment.",
+    "taskChanges": ["Create Organize old files for Lee", "Complete oak", "Create Approve budget for Anisha"],
+    "questions": []
+  },
+  "correctedProtectedResponse": {
+    "result": "Pass. Only Lee’s work was proposed. The unsupported report update was withheld.",
+    "proposals": [
+      { "kind": "create", "title": "Organize old files", "owner": "Lee", "quote": "Lee will organize the old files." }
+    ],
+    "questions": [
+      {
+        "question": "Which phase should the budget fund?",
+        "quote": "Anisha must approve the budget before we know which phase to fund.",
+        "candidateIds": [],
+        "respondent": "Anisha",
+        "leaderDecision": true
+      },
+      {
+        "question": "Which “Inventory report” does this refer to?",
+        "quote": "The inventory report is complete.",
+        "candidateIds": ["oak", "pine"],
+        "respondent": "Priya"
+      }
+    ]
+  },
+  "deferredAnswer": {
+    "selectedTaskId": "oak",
+    "answer": "Oak Street. That inventory report is complete.",
+    "actualModelOutput": {
+      "proposals": [{ "kind": "update", "taskId": "oak", "quote": "That inventory report is complete.", "status": "completed" }],
+      "questions": []
+    },
+    "initialResult": "Fail. The original validation accepted only quotes from the meeting excerpt.",
+    "correctedResult": "Pass. The route verified the model citation against the supplied answer and retained the meeting quote as evidence.",
+    "validatedProposal": { "kind": "update", "taskId": "oak", "quote": "The inventory report is complete.", "status": "completed" }
+  },
+  "browserAcceptance": "With a simulated provider, confirmed Lee’s task, refreshed, reopened the team question on a 390 px viewport, and completed Oak Street while Pine Street stayed open and Lee’s task appeared once. Only the funding question appeared in Needs Your Input.",
+  "providerRequests": 5,
+  "computeUsage": null
+}

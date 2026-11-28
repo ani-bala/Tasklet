@@ -42,11 +42,28 @@ export const taskSchema = taskSnapshot.extend({
   latestChange: z.strictObject({ before: taskSnapshot, after: taskSnapshot }).optional(),
 });
 
+export const clarificationSchema = z.strictObject({
+  question: text.max(240),
+  quote: text.max(1_200),
+  candidateIds: z.array(text).max(8),
+  respondent: text.max(120).optional(),
+  leaderDecision: z.boolean().optional(),
+  requiresNewSource: z.boolean().optional(),
+});
+
+export const savedClarificationSchema = clarificationSchema.extend({
+  id: text,
+  source: sourceSchema,
+  type: z.enum(["scheduled", "recurring", "sync", "chat", "email", "other"]),
+  team: z.string().max(120),
+});
+
 export const workspaceSchema = z.strictObject({
   tasks: z.array(taskSchema),
   sources: z.array(sourceSchema),
   resolved: z.record(text, z.boolean()),
   includesSampleData: z.boolean(),
+  pendingClarifications: savedClarificationSchema.array().optional(),
 });
 
 const createProposal = taskFields.partial().extend({
@@ -64,7 +81,7 @@ const updateProposal = updateFields.extend({
 
 export const responseSchema = z.strictObject({
   proposals: z.array(z.discriminatedUnion("kind", [createProposal, updateProposal])).max(12),
-  questions: z.array(text.max(240)).max(4),
+  questions: z.array(z.union([clarificationSchema, text.max(240)])).max(12),
   goalSuggestion: z.strictObject({ goal: text.max(200), quote }).optional(),
 });
 
@@ -72,6 +89,14 @@ export type ProposalResponse = z.infer<typeof responseSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type Source = z.infer<typeof sourceSchema>;
 export type Workspace = z.infer<typeof workspaceSchema>;
+export type Clarification = z.infer<typeof clarificationSchema>;
+export type SavedClarification = z.infer<typeof savedClarificationSchema>;
+
+export function overlapsQuote(left: string, right: string) {
+  const a = left.trim();
+  const b = right.trim();
+  return a.includes(b) || b.includes(a);
+}
 
 const editFields = taskFields.pick({ title: true, owner: true, dueDate: true, priority: true, status: true, project: true }).partial({ status: true });
 export type TaskEdit = z.infer<typeof editFields>;
@@ -110,8 +135,14 @@ export function validateProposals(
 ) {
   const taskIds = new Set(tasks.map((task) => task.id));
 
-  return responseSchema.superRefine(({ proposals, goalSuggestion }, context) => {
+  return responseSchema.superRefine(({ proposals, questions, goalSuggestion }, context) => {
     const targets = new Set<string>();
+    for (const question of questions) {
+      if (typeof question !== "string" &&
+        (!sourceText.includes(question.quote) || question.candidateIds.some((id) => !taskIds.has(id)))) {
+        context.addIssue({ code: "custom", path: ["questions"], message: "The question must cite the note and existing task IDs." });
+      }
+    }
     if (goalSuggestion && !sourceText.includes(goalSuggestion.quote)) {
       context.addIssue({ code: "custom", path: ["goalSuggestion", "quote"], message: "The goal quote must appear verbatim in the submitted source." });
     }
@@ -164,7 +195,9 @@ export function applyConfirmedProposals(
   }
   const { proposals, questions } = validated.data;
 
-  if (questions.length > 0) {
+  if (questions.some((question) => typeof question === "string" || proposals.some((proposal) =>
+    overlapsQuote(question.quote, proposal.quote) ||
+    (proposal.kind === "update" && question.candidateIds.includes(proposal.taskId))))) {
     throw new Error("Answer the clarification questions before applying changes.");
   }
   if (tasks.some((task) => task.evidence.some((entry) => entry.sourceId === source.id))) {
@@ -196,4 +229,43 @@ export function applyConfirmedProposals(
   }
 
   return nextTasks;
+}
+
+export function confirmWorkspaceUpdate(
+  workspace: Workspace, baseline: Workspace, source: Source, notes: string, output: ProposalResponse,
+  newTaskId: () => string, answered?: SavedClarification,
+): Workspace {
+  if (answered && !workspace.pendingClarifications?.some(({ id }) => id === answered.id)) {
+    throw new Error("This question is no longer pending.");
+  }
+  for (const proposal of output.proposals) {
+    if (proposal.kind === "update") {
+      const current = workspace.tasks.find(({ id }) => id === proposal.taskId);
+      if (!current || current !== baseline.tasks.find(({ id }) => id === proposal.taskId)) {
+        throw new Error("This task changed while you were reviewing.");
+      }
+    } else if (workspace.tasks.some((task) => task.title.toLowerCase() === proposal.title.toLowerCase() &&
+      (!proposal.project || task.project?.toLowerCase() === proposal.project.toLowerCase()))) {
+      throw new Error("A matching task is already on your board.");
+    }
+  }
+  const tasks = applyConfirmedProposals(workspace.tasks, source, notes, output, newTaskId);
+  const resolved = { ...workspace.resolved };
+  for (const change of output.proposals) {
+    if (change.kind === "update" && change.needsInputReason &&
+      workspace.tasks.find(({ id }) => id === change.taskId)?.needsInputReason !== change.needsInputReason) {
+      delete resolved[change.taskId];
+    }
+  }
+  const sources = new Map(workspace.sources.map((entry) => [entry.id, entry]));
+  if (answered) sources.set(answered.source.id, answered.source);
+  if (output.proposals.length) sources.set(source.id, source);
+  return { ...workspace, tasks, resolved, sources: [...sources.values()],
+    pendingClarifications: workspace.pendingClarifications?.filter(({ id }) => id !== answered?.id) };
+}
+
+export function rememberClarifications(workspace: Workspace, items: readonly SavedClarification[]) {
+  const merged = new Map(workspace.pendingClarifications?.map((item) => [item.id, item]));
+  for (const item of items) merged.set(item.id, item);
+  return { ...workspace, pendingClarifications: [...merged.values()] };
 }

@@ -21,8 +21,9 @@ export function getDailySummary(
   tasks: readonly SummaryTask[],
   today: string,
   resolved: Readonly<Record<string, boolean>>,
+  pendingLeaderDecisions = 0,
 ) {
-  const counts = { outstanding: 0, high: 0, decisions: 0, blocked: 0, open: 0, overdue: 0 };
+  const counts = { outstanding: 0, high: 0, decisions: pendingLeaderDecisions, blocked: 0, open: 0, overdue: 0 };
   for (const task of tasks) {
     if (isClosed(task)) continue;
     counts.outstanding++;
@@ -33,7 +34,7 @@ export function getDailySummary(
     if (task.dueDate && task.dueDate < today) counts.overdue++;
   }
 
-  if (!counts.outstanding) {
+  if (!counts.outstanding && !counts.decisions) {
     return {
       counts,
       headline: tasks.length ? "You’re all caught up. No outstanding tasks." : "Your board is clear. New tasks will show up here.",

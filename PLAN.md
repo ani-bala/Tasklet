@@ -127,8 +127,13 @@ Reuse the sample board and onboarding from 2.2, the guided demo from 3.1–3.2, 
 
 The remaining base estimate is **4 hr 15 min**. With the full contingency, reserve **6 hr 15 min**. If the contingency is unused, record that at handoff.
 
+## Clarification refinement before release readiness
+
+- [x] **4.2c Save and resolve clarifications independently · 30-minute time box.** Reuse relevant saved quotes and task changes before asking. Show the supported respondent, confirm clear proposals separately, and save unresolved questions in Add updates. Only evidence-backed leadership questions appear under **Needs Your Input**. Resume against the current board and confirm only the selected change.
+  - **Verified within the time box.** The mixed-note acceptance test confirmed Lee’s assignment, saved both questions across refresh, completed only Oak Street after clarification, and kept the leadership question visible. The browser flow used a simulated provider and verified the answer at a 390 px viewport. Protected live checks found and fixed a guessed task match and an answer citation issue. The corrected live responses and the synthetic inputs are in [clarification evidence](tests/clarification-evidence.json). All 39 tests, the standalone TypeScript check, and the production build passed.
+
 ## Resume from the current local work
 
 - **Local restart:** Open Terminal in the Tasklet folder and run `PATH="$PWD/.node24/bin:$PATH" npm run dev`. Visit `http://127.0.0.1:3000`. Stop the terminal’s server with Ctrl+C. Use Node.js 24 LTS and `npm ci` if dependencies need restoring.
-- **Current limits:** The local preview supports live input, clarification, and confirmed proposals. Add updates clears its draft when leaving the page. The persisted workspace stores task records and source evidence, and the demo uses bundled results. Public AI remains disabled.
-- **Next step for approval:** After the owner accepts prioritization, explain the leader-focused dashboard changes and pastel group styling before implementing them. Keep public live AI disabled until step 4.3 usage protections pass.
+- **Current limits:** The local preview supports live input, saved questions, and confirmed proposals. Unsubmitted notes clear when leaving Add updates. Saved questions retain the excerpt and source context in this browser. A stale source needs a newer note before it can change a task. The demo uses bundled results. Public AI remains disabled.
+- **Next step for approval:** Begin release readiness with Step 4.3. Verify request limits, hosting throttling, quota exhaustion behavior, and free billing settings before enabling public live AI. Proceed to release acceptance after the safeguards pass.
