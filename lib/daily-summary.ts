@@ -11,7 +11,11 @@ export function needsDecision(
   return !isClosed(task) && Boolean(task.needsInputReason) && !resolved[task.id];
 }
 
-type SummaryTask = Pick<Task, "id" | "status" | "priority" | "dueDate" | "needsInputReason">;
+export function needsReview(task: Pick<Task, "status" | "reviewRecommended">) {
+  return !isClosed(task) && task.reviewRecommended === true;
+}
+
+type SummaryTask = Pick<Task, "id" | "status" | "priority" | "dueDate" | "needsInputReason" | "reviewRecommended">;
 
 export function getDailySummary(
   tasks: readonly SummaryTask[],
@@ -46,6 +50,7 @@ export function getDailySummary(
   const detail = [
     counts.open ? `${countLabel(counts.open, "open task")}.` : "",
     counts.overdue ? `${countLabel(counts.overdue, "overdue task")}.` : "",
+    tasks.some((task) => needsReview(task) && !needsDecision(task, resolved)) ? "Review is recommended for some work." : "",
   ].filter(Boolean).join(" ");
 
   return { counts, headline, detail };

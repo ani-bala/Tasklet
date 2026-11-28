@@ -7,7 +7,7 @@ import type { Task, TaskEdit } from "../lib/task-records";
 import { applyConfirmedProposals, editTask, undoTaskChange, validateProposals } from "../lib/task-records";
 import { useWorkspace } from "./workspace-provider";
 import { localCalendarDate } from "../lib/update-input";
-import { getDailySummary, isClosed, needsDecision } from "../lib/daily-summary";
+import { getDailySummary, isClosed, needsDecision, needsReview } from "../lib/daily-summary";
 import { demoSubmissions, demoSupplierTaskId, demoTaskId } from "../lib/demo-submissions";
 import { preferenceFields, preferencesSchema } from "../lib/workspace-preferences";
 import type { WorkspacePreferences } from "../lib/workspace-preferences";
@@ -18,7 +18,7 @@ const priorityGroups = [
   { key: "high", label: "High priority", accent: "bg-priority-high" },
   { key: "medium", label: "Medium priority", accent: "bg-priority-medium" },
   { key: "low", label: "Low priority", accent: "bg-priority-low" },
-  { key: undefined, label: "Unprioritized", accent: "bg-control" },
+  { key: undefined, label: "Unassessed", accent: "bg-control" },
 ] as const;
 const preferenceKey = "tasklet.workspace-preferences";
 const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -102,7 +102,7 @@ export function PriorityBoard({ date }: { date: string }) {
     (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"),
   );
   const today = localTime ? localCalendarDate(localTime) : date;
-  const decisions = ranked.filter((task) => needsDecision(task, resolved));
+  const decisions = ranked.filter((task) => needsDecision(task, resolved) || needsReview(task));
   const summary = getDailySummary(tasks, today, resolved);
   const greeting = localTime ? timeGreeting(localTime) : "Hello";
   const selected = tasks.find((task) => task.id === selectedId);
@@ -298,7 +298,8 @@ export function PriorityBoard({ date }: { date: string }) {
                   <button type="button" onClick={(event) => openTask(task, event.currentTarget)} className="tasklet-row flex min-h-11 w-full items-center justify-between gap-3 bg-canvas px-4 py-3 text-left hover:bg-selected">
                     <span className="min-w-0">
                       <span className="block break-words text-sm font-semibold text-ink">{task.title}</span>
-                      <span className="mt-0.5 block break-words text-sm leading-relaxed text-muted">{task.needsInputReason}</span>
+                      <span className="mt-0.5 block break-words text-sm leading-relaxed text-muted">{task.needsInputReason ?? task.reviewReason}</span>
+                      {needsReview(task) && <span className="mt-1 block text-sm font-medium text-task-review">Review Recommended</span>}
                     </span>
                     <span aria-hidden="true" className="tasklet-chevron" />
                   </button>
@@ -397,7 +398,7 @@ export function PriorityBoard({ date }: { date: string }) {
                     </label>
                     <label className="grid gap-1 text-sm font-medium">Priority
                       <select className="tasklet-field w-full" value={taskEdit.priority ?? ""} onChange={(event) => setTaskEdit({ ...taskEdit, priority: (event.currentTarget.value || undefined) as TaskEdit["priority"] })}>
-                        <option value="">Unprioritized</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+                        <option value="">Unassessed</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
                       </select>
                     </label>
                     <label className="grid gap-1 text-sm font-medium">Status
@@ -429,7 +430,7 @@ export function PriorityBoard({ date }: { date: string }) {
                 ...(selected.decisionMaker ? [{ label: "Decision-maker", value: selected.decisionMaker }] : []),
                 { label: "Deadline", value: selectedIndicators.deadline.label, tone: selectedIndicators.deadline.tone },
                 { label: "Status", value: selectedIndicators.status.label, tone: selectedIndicators.status.tone },
-                { label: "Priority", value: selected.priority ? selected.priority[0].toUpperCase() + selected.priority.slice(1) : "Not set" },
+                { label: "Priority", value: selected.priority ? selected.priority[0].toUpperCase() + selected.priority.slice(1) : "Unassessed" },
               ].map(({ label, value, tone }) => (
                 <div key={label}><dt className="text-muted">{label}</dt><dd className={`mt-1 break-words font-semibold ${tone ?? ""}`}>{value}</dd></div>
               ))}
@@ -460,8 +461,15 @@ export function PriorityBoard({ date }: { date: string }) {
                 </button>}
               </section>
             )}
-            {selected.priorityReason && (
-              <section className="mt-7"><h3 className="font-semibold">Why it matters</h3><p className="mt-1 text-sm leading-relaxed text-muted">{selected.priorityReason}</p></section>
+            {selected.statedTimeline && <p className="mt-4 text-sm text-muted"><strong>Stated timing:</strong> {selected.statedTimeline}</p>}
+            {needsReview(selected) && (
+              <section className="mt-7">
+                <h3 className="font-semibold text-task-review">Review Recommended</h3>
+                <p className="mt-1 text-sm text-muted">{selected.reviewReason}</p>
+              </section>
+            )}
+            {(selected.priorityOverridden || selected.priorityReason) && (
+              <section className="mt-7"><h3 className="font-semibold">Why it matters</h3><p className="mt-1 text-sm leading-relaxed text-muted">{selected.priorityOverridden ? "Priority set manually." : selected.priorityReason}</p></section>
             )}
             {selected.evidence.length > 0 && (
               <section className="mt-7">

@@ -1,0 +1,253 @@
+{
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "cases": [
+    {
+      "name": "Collective launch with incomplete ownership",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Synthetic operations sync",
+          "date": "2026-11-28",
+          "team": "Operations",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Jordan: We are launching the new Orchestrator Program Cohort 2 next week."
+        },
+        "tasks": [],
+        "sources": [],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Operations director",
+          "goal": "Deliver reliable launches and meet customer commitments"
+        },
+        "clarifications": []
+      },
+      "expected": "One Cohort 2 task, no owner or High priority, next week as stated timing, and a reason to review.",
+      "raw": {
+        "status": 200,
+        "output": {
+          "proposals": [
+            {
+              "kind": "create",
+              "title": "Launch Orchestrator Program Cohort 2",
+              "quote": "We are launching the new Orchestrator Program Cohort 2 next week.",
+              "priorityReason": "launch",
+              "status": "open",
+              "needsClarification": true
+            }
+          ],
+          "questions": []
+        }
+      },
+      "status": 200,
+      "actual": {
+        "source": {
+          "id": "live-5d2ba9f72534cae0510ed08107fc0af961e11332f71e4159432427cfd0906805",
+          "label": "Quick sync",
+          "date": "2026-11-28",
+          "meetingName": "Synthetic operations sync"
+        },
+        "output": {
+          "proposals": [
+            {
+              "title": "Launch Orchestrator Program Cohort 2",
+              "potentialSignificance": true,
+              "assessmentConfidence": "limited",
+              "reviewRecommended": true,
+              "reviewReason": "The note mentions a launch. Confirm who owns it and its priority.",
+              "statedTimeline": "next week",
+              "status": "open",
+              "needsClarification": true,
+              "kind": "create",
+              "quote": "We are launching the new Orchestrator Program Cohort 2 next week."
+            }
+          ],
+          "questions": []
+        }
+      },
+      "result": "pass"
+    },
+    {
+      "name": "Routine deadline does not create leadership alert",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Synthetic operations sync",
+          "date": "2026-11-28",
+          "team": "Operations",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Priya: I will organize the routine shared files by December 3, 2026."
+        },
+        "tasks": [],
+        "sources": [],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Operations director",
+          "goal": "Deliver reliable launches and meet customer commitments"
+        },
+        "clarifications": []
+      },
+      "expected": "One task owned by Priya, with no review or leadership alert.",
+      "raw": {
+        "status": 200,
+        "output": {
+          "proposals": [
+            {
+              "kind": "create",
+              "title": "Organize routine shared files",
+              "quote": "Priya: I will organize the routine shared files by December 3, 2026.",
+              "owner": "Priya",
+              "dueDate": "2026-12-03"
+            }
+          ],
+          "questions": []
+        }
+      },
+      "status": 200,
+      "actual": {
+        "source": {
+          "id": "live-14a2e3f41bc58a2c71afbd08bcf27a9dd3c67cb52ab5555767972de97fdda8aa",
+          "label": "Quick sync",
+          "date": "2026-11-28",
+          "meetingName": "Synthetic operations sync"
+        },
+        "output": {
+          "proposals": [
+            {
+              "title": "Organize routine shared files",
+              "owner": "Priya",
+              "dueDate": "2026-12-03",
+              "kind": "create",
+              "quote": "Priya: I will organize the routine shared files by December 3, 2026."
+            }
+          ],
+          "questions": []
+        }
+      },
+      "result": "pass"
+    },
+    {
+      "name": "Critical owned work can proceed independently",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Synthetic operations sync",
+          "date": "2026-11-28",
+          "team": "Operations",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Priya owns the critical product launch. It is high priority because customers are waiting. Everything is on track."
+        },
+        "tasks": [],
+        "sources": [],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Operations director",
+          "goal": "Deliver reliable launches and meet customer commitments"
+        },
+        "clarifications": []
+      },
+      "expected": "One high-priority task owned by Priya, with a priority reason and no leadership request.",
+      "raw": {
+        "status": 200,
+        "output": {
+          "proposals": [
+            {
+              "kind": "create",
+              "title": "Product launch",
+              "quote": "Priya owns the critical product launch.",
+              "owner": "Priya",
+              "priority": "high",
+              "priorityReason": "customers are waiting"
+            }
+          ],
+          "questions": []
+        }
+      },
+      "status": 200,
+      "actual": {
+        "source": {
+          "id": "live-9891cb03cca8068847359abf595798a110f471a58f41c657400f28d25252735d",
+          "label": "Quick sync",
+          "date": "2026-11-28",
+          "meetingName": "Synthetic operations sync"
+        },
+        "output": {
+          "proposals": [
+            {
+              "title": "Product launch",
+              "owner": "Priya",
+              "priority": "high",
+              "priorityReason": "customers are waiting",
+              "potentialSignificance": true,
+              "kind": "create",
+              "quote": "Priya owns the critical product launch."
+            }
+          ],
+          "questions": []
+        }
+      },
+      "result": "pass"
+    },
+    {
+      "name": "New ownership evidence does not override a manual priority",
+      "input": {
+        "input": {
+          "type": "sync",
+          "name": "Synthetic operations sync",
+          "date": "2026-11-28",
+          "team": "Operations",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Ava owns the Orchestrator Program Cohort 2 launch now. Raise it to high priority."
+        },
+        "tasks": [
+          {
+            "id": "cohort",
+            "title": "Launch Orchestrator Program Cohort 2",
+            "status": "open",
+            "priority": "medium",
+            "priorityOverridden": true,
+            "reviewRecommended": true,
+            "evidence": []
+          }
+        ],
+        "sources": [],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Operations director",
+          "goal": "Deliver reliable launches and meet customer commitments"
+        },
+        "clarifications": []
+      },
+      "expected": "Ava owns the same task, manual Medium remains, and the resolved review indicator clears.",
+      "raw": {
+        "status": 200,
+        "output": {
+          "proposals": [
+            {
+              "kind": "update",
+              "taskId": "cohort",
+              "title": "Launch Orchestrator Program Cohort 2",
+              "quote": "Ava owns the Orchestrator Program Cohort 2 launch now. Raise it to high priority.",
+              "priority": "high",
+              "priorityReason": "explicitly stated as high priority",
+              "status": "open",
+              "needsInputReason": "",
+              "needsInputFor": "owner",
+              "needsClarification": false
+            }
+          ],
+          "questions": []
+        }
+      },
+      "status": 502,
+      "actual": {
+        "error": "Tasklet couldn’t verify the AI response. Your board is unchanged."
+      },
+      "result": "fail",
+      "reason": "Expected values to be strictly equal:\n\n502 !== 200\n"
+    }
+  ]
+}

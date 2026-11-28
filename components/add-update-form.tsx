@@ -12,7 +12,7 @@ import { useWorkspace } from "./workspace-provider";
 
 const labels: Record<string, string> = {
   title: "Title", owner: "Owner", dueDate: "Deadline", project: "Project",
-  priority: "Priority", priorityReason: "Why this priority", status: "Status",
+  statedTimeline: "Stated timing", reviewReason: "Review Recommended", priority: "Priority", priorityReason: "Why this priority", status: "Status",
   decisionMaker: "Decision-maker", waitingOnLeader: "Blocked pending your input", needsInputReason: "Needs Your Input", needsInputFor: "Input needed", needsClarification: "Needs clarification",
 };
 

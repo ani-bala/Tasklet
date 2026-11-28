@@ -15,6 +15,11 @@ const taskFields = z.strictObject({
   dueDate: date.optional(),
   priority: z.enum(["high", "medium", "low"]).optional(),
   priorityReason: text.optional(),
+  potentialSignificance: z.boolean().optional(),
+  assessmentConfidence: z.enum(["limited", "supported"]).optional(),
+  reviewRecommended: z.boolean().optional(),
+  reviewReason: text.max(240).optional(),
+  statedTimeline: text.max(120).optional(),
   status: z.enum(["open", "in_progress", "blocked", "completed", "cancelled"]),
   needsInputReason: text.optional(),
   needsInputFor: z.literal("owner").optional(),
@@ -30,7 +35,7 @@ export const sourceSchema = z.strictObject({
 });
 
 const evidenceSchema = z.strictObject({ sourceId: text, quote });
-const taskSnapshot = taskFields.extend({ evidence: z.array(evidenceSchema) });
+const taskSnapshot = taskFields.extend({ evidence: z.array(evidenceSchema), priorityOverridden: z.boolean().optional() });
 
 export const taskSchema = taskSnapshot.extend({
   id: text,
@@ -75,6 +80,13 @@ export function editTask(task: Task, input: TaskEdit): Task {
   const fields = editFields.parse(input);
   const { id, latestChange: _latestChange, ...before } = task;
   const after = { ...before, ...fields, status: fields.status ?? before.status };
+  if (Object.hasOwn(fields, "priority") && fields.priority !== before.priority) {
+    after.priorityOverridden = true;
+    delete after.priorityReason;
+  }
+  if (after.reviewRecommended && after.owner && after.priority && (fields.owner !== before.owner || fields.priority !== before.priority)) {
+    after.reviewRecommended = false;
+  }
   if (fields.status && fields.status !== "blocked") delete after.waitingOnLeader;
   if (fields.owner && after.needsInputFor === "owner") {
     delete after.needsInputReason;
@@ -173,6 +185,10 @@ export function applyConfirmedProposals(
       const { kind: _kind, taskId, quote: _quote, ...changes } = proposal;
       const index = nextTasks.findIndex((task) => task.id === taskId);
       const { id, latestChange: _latestChange, ...before } = nextTasks[index];
+      if (before.priorityOverridden) {
+        delete changes.priority;
+        delete changes.priorityReason;
+      }
       const after = { ...before, ...changes, evidence: [...before.evidence, entry] };
       if (changes.status && changes.status !== "blocked") delete after.waitingOnLeader;
       nextTasks[index] = taskSchema.parse({ ...after, id, latestChange: { before, after } });
