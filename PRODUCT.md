@@ -26,12 +26,13 @@ Assume every visitor is new to Tasklet. Across all pages and features, visitors 
 
 ## First-time experience
 
-Open on the populated dashboard, labelled **Sample workspace**. Let visitors explore team priorities, **Needs Your Input**, and the daily summary before onboarding. Place a compact, subtle light-blue welcome banner above the dashboard with the heading **New to Tasklet?** and the message “Explore this sample workspace or create your own personalized priority board.”
+Open on the populated **Sample workspace** with a compact welcome panel headed **Know what matters. Know where you're needed.** Explain how Tasklet turns conversations into a continually updated priority board. Clearly label example work and reserve personal task counts for the personal workspace.
 
-- **Create your own** guides the visitor to submit their meeting notes using the existing Add updates flow. Reuse any onboarding answers already provided. Keep the existing questions for context that still needs collecting.
-- **Demo with existing examples** starts the existing guided sample conversations. Show how new conversations create tasks or update the same task and its source evidence. Make the next action clear at each step.
-- Use the existing dashboard as the visitor progresses. Remove the banner when they enter their personal workspace. Keep sample and demo data separate from personal work, and preserve personal tasks, preferences, and goals when switching.
-- Keep the approved layout and responsive behavior, with no extra screens for these journeys.
+- **Create your workspace** takes visitors from name-only setup to Add updates. Role and business goals are optional, and existing preferences are reused.
+- **Explore the demo** starts the guided three-day conversations and gives visitors a direct path to their workspace.
+- Keep samples and demo records out of personal AI requests. Preserve personal tasks, preferences and goals when exploring the demo. Require explicit confirmation to reset personal data.
+- When a match is uncertain, offer **This is a new task** alongside genuinely plausible matches. Require review before applying any correction and prevent duplicate tasks.
+- Keep the approved dashboard design. Offer an optional **About** page that explains capabilities, terms, browser storage, AI processing and current limitations.
 
 ## Leadership and ownership
 
@@ -43,7 +44,7 @@ Assess confirmed business priority, potential business significance, need for le
 
 ## Standard demo
 
-Use this synthetic workspace with the example goal **Increase sales and improve customer satisfaction** and **Jordan** as the leader. **Demo with existing examples** starts the guided sequence. The judge reviews and confirms proposals from each source in order using clearly labelled, bundled demo results.
+Use this synthetic workspace with the example goal **Increase sales and improve customer satisfaction** and **Jordan** as the leader. **Explore the demo** starts the guided sequence. The judge reviews and confirms proposals from each source in order using clearly labelled, bundled demo results.
 
 | Input | Source and exact text | Expected outcome |
 |---|---|---|
@@ -65,4 +66,4 @@ Use this synthetic workspace with the example goal **Increase sales and improve 
 - [ ] Name is the only required onboarding answer. Optional context and the goal can be skipped or edited locally. With no user-supplied goal, no goal appears. A saved goal can change only through explicit visitor approval or editing.
 - [ ] A high-priority task and a medium-priority task can both be waiting on the visitor without being blocked. Resolving a request removes it from Needs Your Input and updates the summary while leaving the task and its status intact.
 - [ ] A first-time visitor can navigate every core workflow independently on desktop and mobile. The next action is clear at each stage, including the transitions between demo days. Brief, conversational feedback explains what changed and why. The greeting summary makes priorities, decisions, and blockers understandable within five seconds without scanning the board.
-- [ ] In unassisted testing before submission, a new visitor can explain Tasklet’s purpose, inspect the sample board, and complete the demo. They can then choose **Create your own**, reuse saved onboarding answers, enter a personal workspace where the welcome banner is hidden, submit their own notes, review and confirm a new task, and use a later conversation to update it in place. They can explain how the board was personalized and return after reload to find their actual workspace intact.
+- [ ] In unassisted testing before submission, a new visitor can explain Tasklet’s purpose, inspect the sample board, and complete the demo. They can then choose **Create your workspace**, reuse saved onboarding answers, submit notes from their personal workspace, review and confirm a new task, and use a later conversation to update it in place. They can reject an incorrect match, explain how the board was personalized, and find their saved workspace after reload.

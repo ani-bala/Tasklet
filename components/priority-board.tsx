@@ -1,24 +1,26 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { Task, TaskEdit } from "../lib/task-records";
-import { applyConfirmedProposals, editTask, undoTaskChange, validateProposals } from "../lib/task-records";
+import { applyConfirmedProposals, editTask, emptyWorkspace, undoTaskChange, validateProposals } from "../lib/task-records";
 import { useWorkspace } from "./workspace-provider";
 import { localCalendarDate } from "../lib/update-input";
 import { getDailySummary, isClosed, needsDecision, needsReview } from "../lib/daily-summary";
 import { demoSubmissions, demoSupplierTaskId, demoTaskId } from "../lib/demo-submissions";
 import { preferenceFields, preferencesSchema } from "../lib/workspace-preferences";
 import type { WorkspacePreferences } from "../lib/workspace-preferences";
+import { sampleSources, sampleTasks } from "../lib/sample-board";
 
 import { statusLabels, taskIndicators } from "../lib/task-indicators";
 
 const priorityGroups = [
-  { key: "high", label: "High priority", accent: "bg-priority-high" },
-  { key: "medium", label: "Medium priority", accent: "bg-priority-medium" },
-  { key: "low", label: "Low priority", accent: "bg-priority-low" },
-  { key: undefined, label: "Unassessed", accent: "bg-control" },
+  { key: "high", label: "High priority", accent: "bg-priority-high", panel: "bg-priority-high-panel ring-priority-high/30" },
+  { key: "medium", label: "Medium priority", accent: "bg-priority-medium", panel: "bg-priority-medium-panel ring-priority-medium/30" },
+  { key: "low", label: "Low priority", accent: "bg-priority-low", panel: "bg-priority-low-panel ring-priority-low/30" },
+  { key: undefined, label: "Unassessed", accent: "bg-control", panel: "bg-priority-unassessed-panel ring-control/60" },
 ] as const;
 const preferenceKey = "tasklet.workspace-preferences";
 const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -29,8 +31,11 @@ function timeGreeting(date: Date) {
   return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
 
-export function PriorityBoard({ date }: { date: string }) {
-  const { workspace, loaded, storageMessage: workspaceMessage, saveWorkspace } = useWorkspace();
+export function PriorityBoard({ date, initialAction }: { date: string; initialAction?: "workspace" | "demo" }) {
+  const router = useRouter();
+  const { workspace, started, loaded, storageMessage: workspaceMessage, saveWorkspace, startWorkspace } = useWorkspace();
+  const [starting, setStarting] = useState(false);
+  const [example, setExample] = useState({ tasks: sampleTasks, resolved: {} as Record<string, boolean> });
   const [confirmReset, setConfirmReset] = useState(false);
   const [selectedId, setSelectedId] = useState<string>();
   const [preferences, setPreferences] = useState<WorkspacePreferences>();
@@ -47,6 +52,7 @@ export function PriorityBoard({ date }: { date: string }) {
   const [taskMessage, setTaskMessage] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  const handledAction = useRef<typeof initialAction>(undefined);
 
   useEffect(() => {
     setLocalTime(new Date());
@@ -69,6 +75,29 @@ export function PriorityBoard({ date }: { date: string }) {
 
   const field = preferenceFields[step];
 
+  function createWorkspace() {
+    if (!loaded) return;
+    if (started || preferences) {
+      startWorkspace();
+      router.push("/add-updates");
+      return;
+    }
+    setDemo(undefined);
+    setStarting(true);
+    setStep(0);
+  }
+
+  useEffect(() => {
+    if (!initialAction) {
+      handledAction.current = undefined;
+      return;
+    }
+    if (!localTime || !loaded || handledAction.current === initialAction) return;
+    handledAction.current = initialAction;
+    if (initialAction === "demo") startDemo();
+    else createWorkspace();
+  }, [initialAction, loaded, localTime, preferences, started]);
+
   function savePreferences(values: Partial<WorkspacePreferences>) {
     const filled = Object.fromEntries(Object.entries(values).filter(([, value]) => value?.trim()));
     const parsed = preferencesSchema.safeParse(filled);
@@ -87,6 +116,10 @@ export function PriorityBoard({ date }: { date: string }) {
     } catch {
       setStorageMessage("I’ll use these details for this visit. This browser couldn’t save them.");
     }
+    if (starting) {
+      startWorkspace();
+      router.push("/add-updates");
+    }
   }
 
   function advance(event: FormEvent<HTMLFormElement>) {
@@ -95,8 +128,9 @@ export function PriorityBoard({ date }: { date: string }) {
     else setStep(step + 1);
   }
 
-  const tasks = demo?.tasks ?? workspace.tasks;
-  const resolved = demo ? demoResolved : workspace.resolved;
+  const sampleView = !demo && !started;
+  const tasks = demo?.tasks ?? (sampleView ? example.tasks : workspace.tasks);
+  const resolved = demo ? demoResolved : sampleView ? example.resolved : workspace.resolved;
   const ranked = tasks.toSorted((a, b) =>
     Number(isClosed(a)) - Number(isClosed(b)) ||
     (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"),
@@ -111,9 +145,10 @@ export function PriorityBoard({ date }: { date: string }) {
   const submission = demo ? demoSubmissions[demo.index] : undefined;
   const proposal = submission?.response.proposals[0];
   const currentDemoTask = proposal?.taskId ? tasks.find((task) => task.id === proposal.taskId) : undefined;
-  const visibleSources = demo ? demoSubmissions.slice(0, demo.index).map(({ source }) => source) : workspace.sources;
+  const visibleSources = demo ? demoSubmissions.slice(0, demo.index).map(({ source }) => source) : sampleView ? sampleSources : workspace.sources;
 
   function startDemo() {
+    setStarting(false);
     setDemoResolved({});
     setConfirmReset(false);
     setDemo({ index: 0, tasks: [] });
@@ -158,6 +193,8 @@ export function PriorityBoard({ date }: { date: string }) {
       setDemo((workspace) => workspace && {
         ...workspace, tasks: workspace.tasks.map((task) => task.id === next.id ? next : task),
       });
+    } else if (sampleView) {
+      setExample((current) => ({ ...current, tasks: current.tasks.map((task) => task.id === next.id ? next : task) }));
     } else {
       saveWorkspace({ ...workspace, tasks: workspace.tasks.map((task) => task.id === next.id ? next : task) });
     }
@@ -189,36 +226,54 @@ export function PriorityBoard({ date }: { date: string }) {
         <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 px-5 sm:px-8">
           <p className="text-xl font-semibold tracking-tight text-ink">Tasklet</p>
           <div className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-3">
-            <p className="text-xs font-medium text-muted sm:text-sm">{demo ? "Demo workspace" : workspace.includesSampleData ? "Sample workspace" : "Your workspace"}</p>
-            <Link className="tasklet-button" href="/add-updates">Add updates</Link>
-            {demo
-              ? <button type="button" className="tasklet-button" onClick={() => { setDemo(undefined); setReviewingDemo(false); setDemoMessage(""); }}>Exit demo</button>
-              : <button type="button" className="tasklet-button" onClick={startDemo}>Load demo</button>}
-            {preferences && (
-              <button type="button" onClick={() => { setDraft(preferences); setStep(0); setEditing(true); }} className="tasklet-button">Edit preferences</button>
+            <p className="text-xs font-medium text-muted sm:text-sm">{demo ? "Demo workspace" : sampleView ? "Sample workspace" : "Your workspace"}</p>
+            {started && !demo && <Link className="tasklet-button" href="/add-updates">Add updates</Link>}
+            {demo ? <button type="button" className="tasklet-button" onClick={() => {
+              setDemo(undefined); setReviewingDemo(false); setDemoMessage("");
+              if (initialAction) router.replace("/");
+            }}>Exit demo</button> : started && <button type="button" className="tasklet-button" onClick={startDemo}>Explore the demo</button>}
+            <Link className="tasklet-button" href="/about">About</Link>
+            {started && !demo && (
+              <button type="button" onClick={() => { setDraft(preferences ?? {}); setStep(0); setEditing(true); }} className="tasklet-button">{preferences ? "Edit preferences" : "Set preferences"}</button>
             )}
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-5 pt-10 pb-14 sm:px-8 sm:pt-14">
-        <section aria-labelledby="greeting-title" className="mx-auto max-w-2xl text-center">
+        {sampleView ? (
+          <section aria-labelledby="welcome-title" className="tasklet-surface rounded-panel bg-selected px-5 py-7 sm:px-9 sm:py-9">
+            <h1 id="welcome-title" className="text-3xl font-semibold tracking-tight sm:text-[42px]">Know what matters. Know where you&apos;re needed.</h1>
+            <p className="mt-2 text-lg font-medium text-ink">Your AI-powered leadership assistant.</p>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">Turn meeting notes, sync calls and chats into one continuously updated priority board. Stay informed, make timely decisions and lead with greater clarity.</p>
+            <div className="mt-5 flex flex-wrap gap-x-8 gap-y-4">
+              <div className="min-w-0">
+                <button type="button" className="tasklet-button tasklet-button-primary" disabled={!loaded || !localTime} onClick={createWorkspace}>Create your workspace</button>
+                <p className="mt-1 text-sm text-muted">Build your own priority board using your conversations.</p>
+              </div>
+              <div className="min-w-0">
+                <button type="button" className="tasklet-button bg-surface" onClick={startDemo}>Explore the demo</button>
+                <p className="mt-1 text-sm text-muted">See how Tasklet works with a realistic three-day business scenario.</p>
+              </div>
+            </div>
+          </section>
+        ) : <section aria-labelledby="greeting-title" className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-medium text-muted">{localTime ? localDate.format(localTime) : "Today"}</p>
           <h1 id="greeting-title" className="mt-2 break-words text-[32px] leading-[1.12] font-semibold tracking-tight text-ink sm:text-[42px]">
-            {greeting}{preferences ? `, ${preferences.name}` : ""}!
+            {demo ? "Guided demo" : `${greeting}${preferences ? `, ${preferences.name}` : ""}!`}
           </h1>
           <div aria-live="polite" aria-atomic="true" className="mt-3 text-muted">
-            <p className="text-base leading-relaxed sm:text-lg">{summary.headline}</p>
-            {summary.detail && <p className="mt-1 text-sm leading-relaxed">{summary.detail}</p>}
+            <p className="text-base leading-relaxed sm:text-lg">{demo ? "Follow three conversations and watch the demo board change." : summary.headline}</p>
+            {!demo && summary.detail && <p className="mt-1 text-sm leading-relaxed">{summary.detail}</p>}
           </div>
-          {preferences?.goal && (
+          {!demo && preferences?.goal && (
             <p className="mt-3 text-sm leading-relaxed text-muted">
               <span className="min-w-0 break-words"><strong className="font-semibold text-ink">Business goal:</strong> {preferences.goal}</span>
             </p>
           )}
-        </section>
+        </section>}
 
-        {localTime && (!preferences || editing) && (
+        {localTime && (starting || editing) && (
           <form onSubmit={advance} className="tasklet-surface mx-auto mt-8 max-w-2xl p-5 sm:p-6">
             {editing ? (
               <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
@@ -227,20 +282,20 @@ export function PriorityBoard({ date }: { date: string }) {
                   {["Name", "Role", "Teams", "Current focus", "Decisions", "Business goal"].map((label, index) => <option key={label} value={index}>{label}</option>)}
                 </select>
               </div>
-            ) : <p className="mb-2 text-xs font-medium text-muted">Get to know you · {step + 1} of {preferenceFields.length}</p>}
+            ) : <p className="mb-2 text-sm font-semibold text-ink">Start with your name. Everything else is optional.</p>}
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-0 flex-1 basis-52">
                 <label htmlFor="preference-answer" className="block text-sm font-semibold text-ink">
                   {field.label}{step > 0 && <span className="ml-2 font-normal text-muted">(optional)</span>}
                 </label>
-                <input key={field.key} id="preference-answer" autoComplete={field.key === "name" ? "given-name" : "off"} autoFocus={editing || step > 0} required={step === 0} maxLength={field.maxLength} value={draft[field.key] ?? ""} onChange={(event) => setDraft({ ...draft, [field.key]: event.currentTarget.value })} className="tasklet-field mt-2 w-full" placeholder={field.placeholder} />
+                <input key={field.key} id="preference-answer" autoComplete={field.key === "name" ? "given-name" : "off"} autoFocus required={step === 0} maxLength={field.maxLength} value={draft[field.key] ?? ""} onChange={(event) => setDraft({ ...draft, [field.key]: event.currentTarget.value })} className="tasklet-field mt-2 w-full" placeholder={field.placeholder} />
               </div>
-              <button type="submit" disabled={step === 0 && !draft.name?.trim()} className="tasklet-button tasklet-button-primary px-5">
-                {editing ? "Save changes" : step === preferenceFields.length - 1 ? "Finish setup" : "Continue"}
+              <button type="submit" disabled={step === 0 && !draft.name?.trim()} className={`tasklet-button px-5 ${editing || step > 0 ? "tasklet-button-primary" : ""}`}>
+                {editing ? "Save changes" : step === preferenceFields.length - 1 ? "Finish setup" : step === 0 ? "Add optional details" : "Continue"}
               </button>
               {editing
                 ? <button type="button" onClick={() => setEditing(false)} className="tasklet-button">Cancel</button>
-                : step > 0 && <button type="button" onClick={() => savePreferences(draft)} className="tasklet-button">Finish for now</button>}
+                : <button type="button" disabled={!draft.name?.trim()} onClick={() => savePreferences(draft)} className={`tasklet-button ${step === 0 ? "tasklet-button-primary" : ""}`}>Finish for now</button>}
             </div>
             {!editing && step > 0 && <div className="mt-1 flex gap-3 text-sm">
               <button type="button" onClick={() => setStep(step - 1)} className="tasklet-button px-2">Back</button>
@@ -252,7 +307,10 @@ export function PriorityBoard({ date }: { date: string }) {
 
         {demo && (
           <section aria-labelledby="demo-title" className="tasklet-surface mt-8 p-5 sm:p-6">
-            <h2 id="demo-title" className="text-xl font-semibold tracking-tight">Guided demo</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="demo-title" className="text-xl font-semibold tracking-tight">Demo conversations</h2>
+              <button type="button" className="tasklet-button" disabled={!loaded} onClick={createWorkspace}>{started ? "Open your workspace" : "Create your workspace"}</button>
+            </div>
             <p className="mt-1 text-sm text-muted">These are predefined demo results. No live AI requests are made.</p>
             <p role="status" className="mt-2 text-sm text-muted">{demoMessage}</p>
             {submission && proposal ? (
@@ -289,7 +347,7 @@ export function PriorityBoard({ date }: { date: string }) {
           <h2 id="input-title" tabIndex={-1} className="text-xl font-semibold tracking-tight text-ink">
             Needs Your Input
           </h2>
-          <p className="mt-1 text-sm text-muted">Decisions, approvals and feedback your team needs from you.</p>
+          <p className="mt-1 text-sm text-muted">{sampleView || demo ? "Example decisions, approvals and feedback that need a leader." : "Decisions, approvals and feedback your team needs from you."}</p>
           {decisions.length === 0 && leaderQuestions.length === 0 ? (
             <p className="mt-2 text-sm text-muted">No decisions waiting.</p>
           ) : (
@@ -323,35 +381,36 @@ export function PriorityBoard({ date }: { date: string }) {
 
         <section aria-labelledby="tasks-title" className="mt-9">
           <div className="flex flex-wrap items-center justify-between gap-x-3">
-            <h2 id="tasks-title" className="text-2xl font-semibold tracking-tight text-ink">Priority board</h2>
-            {!demo && loaded && (tasks.length > 0 || visibleSources.length > 0 || workspace.pendingClarifications?.length) ? <button type="button" className="tasklet-button" onClick={() => setConfirmReset(true)}>Reset workspace</button> : null}
+            <h2 id="tasks-title" className="text-2xl font-semibold tracking-tight text-ink">Business Priorities</h2>
+            {!demo && started && loaded && (tasks.length > 0 || visibleSources.length > 0 || workspace.pendingClarifications?.length) ? <button type="button" className="tasklet-button" onClick={() => setConfirmReset(true)}>Reset workspace</button> : null}
           </div>
           {workspaceMessage && <p role="status" className="mt-2 text-sm text-muted">{workspaceMessage}</p>}
           {!demo && confirmReset && (
             <div className="tasklet-surface mt-3 p-4">
               <p className="text-sm">Clear this browser’s tasks, source evidence, saved questions, and task changes? Your preferences will stay saved.</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" className="tasklet-button tasklet-button-primary" onClick={() => { saveWorkspace({ tasks: [], sources: [], resolved: {}, includesSampleData: false }); setConfirmReset(false); }}>Clear workspace</button>
+                <button type="button" className="tasklet-button tasklet-button-primary" onClick={() => { saveWorkspace(emptyWorkspace); setConfirmReset(false); }}>Clear workspace</button>
                 <button type="button" className="tasklet-button" onClick={() => setConfirmReset(false)}>Keep workspace</button>
               </div>
             </div>
           )}
-          <p className="mt-1 text-sm text-muted">Open a task to edit it, see its sources, or undo its latest change.</p>
+          <p className="mt-1 text-sm text-muted">Work across your teams, grouped by what matters to the business. Open a task to see its details and sources.</p>
+          {started && !demo && !tasks.length && <Link href="/add-updates" className="tasklet-button tasklet-button-primary mt-3">Add a conversation</Link>}
           <div className="mt-4 grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {priorityGroups.map(({ key, label, accent }) => {
+            {priorityGroups.map(({ key, label, accent, panel }) => {
               const group = ranked.filter((task) => task.priority === key);
-              if (!key && group.length === 0) return null;
               return (
-                <section key={label} aria-label={label} className="tasklet-surface">
+                <section key={label} aria-label={label} className={`tasklet-surface ring-1 ring-inset ${panel}`}>
                   <h3 className="flex items-center gap-2.5 px-5 pt-5 pb-3 text-base font-semibold text-ink">
                     <span aria-hidden="true" className={`h-2 w-2 rounded-full ${accent}`} />{label}
                   </h3>
+                  {!key && <p className="px-5 pb-3 text-sm text-muted">Priority not yet determined.</p>}
                   {group.length === 0 ? <p className="px-4 pt-2 pb-4 text-sm text-muted">No tasks here.</p> : (
                     <ul className="divide-y divide-divider px-2 pb-2">
                       {group.map((task) => {
                         const indicators = taskIndicators(task, today, preferences, resolved[task.id]);
                         return (
-                        <li key={task.id} className="tasklet-row flex min-w-0 items-start py-2">
+                        <li key={task.id} className="tasklet-row flex min-w-0 items-start bg-surface py-2">
                           <label className={`tasklet-check ${task.status === "cancelled" ? "cursor-default" : "cursor-pointer"}`}>
                             <input type="checkbox" checked={task.status === "completed"} disabled={task.status === "cancelled"}
                               aria-label={`${task.status === "completed" ? "Reopen" : "Complete"} ${task.title}${task.project ? ` · ${task.project}` : ""}`}
@@ -467,6 +526,7 @@ export function PriorityBoard({ date }: { date: string }) {
                 {selected.needsInputFor !== "owner" && <button type="button" onClick={() => {
                   const next = { ...resolved, [selected.id]: !resolved[selected.id] };
                   if (demo) setDemoResolved(next);
+                  else if (sampleView) setExample((current) => ({ ...current, resolved: next }));
                   else saveWorkspace({ ...workspace, resolved: next });
                 }} className="tasklet-button mt-2 bg-canvas">
                   {resolved[selected.id] ? "Restore request" : "Mark input resolved"}

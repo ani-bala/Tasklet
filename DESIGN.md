@@ -19,14 +19,14 @@ Use the design tokens in `app/globals.css` on the dashboard and Add updates, and
 | Ink `#1D1D1F` | Titles and primary text. |
 | Muted `#6E6E73` | Metadata and explanatory copy. |
 | Accent `#007AFF` | Focus indicators and checked controls. Use the darker Action token `#0064D4` for small blue text and white-on-blue buttons to maintain contrast. |
-| Priority accents | Muted rose, amber, and sage dots beside written priority labels. Reserve stronger red text for overdue work and blockers. |
+| Priority panels | Light red (#FCE8E8) for High, light orange (#FFF0DF) for Medium, light sage (#EAF4E5) for Low, and light blue-grey (#E8EDF3) for Unassessed. Use a subtle outline and a dot beside each written label. Reserve stronger red text for overdue work and blockers. |
 
 Use shared surface, button, field, checkbox, row, and chevron styles. Favor soft panel corners, subtle surface depth, and fine dividers. Use white surfaces and spacing to organize the interface. Keep icons simple and consistently weighted. Use gentle state transitions and disable decorative movement when reduced motion is requested.
 
 ## Dashboard and controls
 
 - Keep **Needs Your Input** above the board. Show what the team needs in a compact group and open the existing task drawer from each request. Resolving input and completing the task are separate actions.
-- Keep High, Medium, and Low priority in three desktop columns, two on tablets where space allows, and one on phones. Use a short action title and leave project, owner, deadline, and essential status visible. Group rows on white surfaces with small priority markers. Completed tasks keep their identity and show a checked control, quieter title, and written status.
+- Arrange the priority groups in three desktop columns, two on tablets where space allows, and one on phones. Keep each pastel panel visible when empty and use white task cards. Use a short action title and leave project, owner, deadline, and essential status visible. Completed tasks keep their identity and show a checked control, quieter title, and written status.
 - Use the same field and button styles in first-time onboarding and editable preferences. Ask one concise question per step. Require only the name. Keep preferences local and show a business goal after the visitor provides or approves one.
 - Use the drawer for source evidence and details. Present it as a quiet side panel on larger screens and a full-width surface on mobile. Keep clear keyboard focus, Escape to close, and focus restoration. Use text alongside color cues and give primary controls a minimum 44-pixel touch target.
 
@@ -40,9 +40,10 @@ Reserve the task-level **Waiting on You** label for work explicitly blocked on t
 
 ## First-time journeys
 
-Show a compact, subtle light-blue banner above the populated **Sample workspace**. Use **New to Tasklet?** and “Explore this sample workspace or create your own personalized priority board.” Give both actions clear labels and let them wrap on narrow screens.
+Use a compact light-blue welcome panel above the **Sample workspace**. Lead with **Know what matters. Know where you're needed.** and explain what the app does. Let both actions wrap on narrow screens.
 
-- **Create your own** leads to the existing Add updates flow. Reuse saved preferences and the existing onboarding questions. Hide the banner in the personal workspace.
-- **Demo with existing examples** starts the existing guided conversations. Reuse the same dashboard throughout both journeys. Keep sample, demo, and personal data separate and preserve personal work when switching.
+- Use **Create your workspace** as the primary action. Ask only for a name to get started, make further questions optional, and reuse saved preferences.
+- Use **Explore the demo** as the secondary action. Give the guided demo an obvious path back to personal work. Keep sample, demo and personal views visually labelled.
+- Keep the difference between **Preview notes** and **Find tasks with AI** explicit. Explain **Unassessed** beside its heading. Use the existing surfaces and typography for the optional About page.
 
 Reuse approved components and test both journeys on desktop, tablet, and mobile. During independent review, ask a new visitor to identify what needs attention within five seconds, then let them complete the flow unassisted.

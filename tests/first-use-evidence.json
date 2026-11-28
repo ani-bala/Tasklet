@@ -1,0 +1,43 @@
+{
+  "testDate": "2026-11-28",
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "conditions": "Fresh isolated local browser workspace. Synthetic visitor Taylor provided only their name. All conversations were dated Thursday, December 3, 2026. These results are the validated live proposals seen in Add updates.",
+  "inputs": [
+    {
+      "source": "Morning stand-up",
+      "notes": "Priya will complete the ad copy by Friday.",
+      "startingTask": null,
+      "expected": "Create one open task for Priya due December 4.",
+      "actual": { "kind": "create", "title": "Complete ad copy", "owner": "Priya", "dueDate": "2026-12-04", "status": "open" },
+      "result": "Pass after correcting the initial Saturday date against the explicit weekday and conversation date."
+    },
+    {
+      "source": "Afternoon sync call",
+      "notes": "Jordan will take over the ad copy from Priya.",
+      "startingTask": { "title": "Complete ad copy", "owner": "Priya", "dueDate": "2026-12-04" },
+      "expected": "Update only ownership on the existing task.",
+      "actual": { "kind": "update", "ownerBefore": "Priya", "ownerAfter": "Jordan" },
+      "result": "Pass after correcting a live response that omitted the explicit handoff."
+    },
+    {
+      "source": "Evening Slack message",
+      "notes": "Move the ad copy deadline to Monday.",
+      "startingTask": { "title": "Complete ad copy", "owner": "Jordan", "dueDate": "2026-12-04" },
+      "expected": "Update only the deadline on the existing task.",
+      "actual": { "kind": "update", "deadlineBefore": "2026-12-04", "deadlineAfter": "2026-12-07" },
+      "result": "Pass after resolving an unnecessary model clarification for the unique matching task."
+    }
+  ],
+  "final": {
+    "taskCountBeforeAndAfterRefresh": 1,
+    "owner": "Jordan",
+    "deadline": "2026-12-07",
+    "businessPriority": "Unassessed",
+    "leadershipAttention": "No decisions waiting",
+    "sourceExcerpts": 3,
+    "undo": "The drawer offered Undo last change. Each source excerpt remains visible; only the latest change has a reversible snapshot."
+  },
+  "comparison": "The test note previously prompted the visitor to select an unrelated sample brochure. The fresh personal flow contained no sample records and created the separate ad-copy task. Automated regressions cover a wrong candidate, a new-task correction, duplicate prevention, and same-title ambiguity.",
+  "browserChecks": "Verified opening copy, all three bundled demo days, the demo-to-personal transition, name-only setup, live review and confirmation, refresh, About navigation, and reuse of an existing workspace. No horizontal overflow at 1280, 768, and 390 px. Independent participant timing and real-device tests remain pending.",
+  "computeUsage": null
+}

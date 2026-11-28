@@ -49,6 +49,7 @@ export const clarificationSchema = z.strictObject({
   respondent: text.max(120).optional(),
   leaderDecision: z.boolean().optional(),
   requiresNewSource: z.boolean().optional(),
+  taskMatch: z.boolean().optional(),
 });
 
 export const savedClarificationSchema = clarificationSchema.extend({
@@ -92,10 +93,45 @@ export type Workspace = z.infer<typeof workspaceSchema>;
 export type Clarification = z.infer<typeof clarificationSchema>;
 export type SavedClarification = z.infer<typeof savedClarificationSchema>;
 
+export const emptyWorkspace: Workspace = { tasks: [], sources: [], resolved: {}, includesSampleData: false };
+
+export function removeSampleData(workspace: Workspace, sample: Workspace): Workspace {
+  if (!workspace.includesSampleData) return workspace;
+  const sampleTasks = new Set(sample.tasks.map(({ id }) => id));
+  const sampleSources = new Set(sample.sources.map(({ id }) => id));
+  const tasks = workspace.tasks.filter(({ id }) => !sampleTasks.has(id));
+  const taskIds = new Set(tasks.map(({ id }) => id));
+  return {
+    tasks,
+    sources: workspace.sources.filter(({ id }) => !sampleSources.has(id)),
+    resolved: Object.fromEntries(Object.entries(workspace.resolved).filter(([id]) => taskIds.has(id))),
+    pendingClarifications: workspace.pendingClarifications?.map((item) => ({
+      ...item,
+      taskMatch: item.taskMatch ?? (item.candidateIds.length > 0 && !item.leaderDecision && !item.requiresNewSource),
+      candidateIds: item.candidateIds.filter((id) => taskIds.has(id)),
+    })),
+    includesSampleData: false,
+  };
+}
+
 export function overlapsQuote(left: string, right: string) {
   const a = left.trim();
   const b = right.trim();
   return a.includes(b) || b.includes(a);
+}
+
+const taskContextWords = /^(?:about|after|before|blocked|cancel\w*|complet\w*|contin\w*|could|deadline|decid\w*|done|due|finish\w*|for|from|has|have|into|monday|tuesday|wednesday|thursday|friday|saturday|sunday|move|need\w*|now|open|over|own\w*|please|progress|publish\w*|review\w*|send\w*|should|speak\w*|said|take|taking|task|that|the|their|them|then|this|today|tomorrow|update\w*|was|were|will|with|work\w*)$/i;
+
+export function taskContextWordsIn(value: string) {
+  return (value.toLowerCase().match(/[\p{L}\p{N}]{2,}|\p{N}/gu) ?? []).filter((word) => !taskContextWords.test(word));
+}
+
+export function sameTaskTitle(left: string, right: string) {
+  if (left.trim().toLowerCase() === right.trim().toLowerCase()) return true;
+  const keywords = (title: string) => [...new Set(taskContextWordsIn(title))].sort();
+  const a = keywords(left);
+  const b = keywords(right);
+  return a.length >= 2 && a.join(" ") === b.join(" ");
 }
 
 const editFields = taskFields.pick({ title: true, owner: true, dueDate: true, priority: true, status: true, project: true }).partial({ status: true });
@@ -241,10 +277,11 @@ export function confirmWorkspaceUpdate(
   for (const proposal of output.proposals) {
     if (proposal.kind === "update") {
       const current = workspace.tasks.find(({ id }) => id === proposal.taskId);
-      if (!current || current !== baseline.tasks.find(({ id }) => id === proposal.taskId)) {
+      const reviewed = baseline.tasks.find(({ id }) => id === proposal.taskId);
+      if (!current || (current !== reviewed && JSON.stringify(current) !== JSON.stringify(reviewed))) {
         throw new Error("This task changed while you were reviewing.");
       }
-    } else if (workspace.tasks.some((task) => task.title.toLowerCase() === proposal.title.toLowerCase() &&
+    } else if (workspace.tasks.some((task) => sameTaskTitle(task.title, proposal.title) &&
       (!proposal.project || task.project?.toLowerCase() === proposal.project.toLowerCase()))) {
       throw new Error("A matching task is already on your board.");
     }

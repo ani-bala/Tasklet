@@ -181,9 +181,13 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
   async function reviewAnswer(event: FormEvent<HTMLFormElement>, item: SavedClarification) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
-    const targetId = String(fields.get("targetId") ?? "");
+    const choice = String(fields.get("targetId") ?? "");
+    const isNew = choice === "__new";
+    const targetId = isNew ? "" : choice;
     const target = workspace.tasks.find(({ id }) => id === targetId);
-    const answer = String(fields.get("answer") ?? "").trim() || (target ? `${target.title} · ${target.project ?? ""}` : "");
+    const detail = String(fields.get("answer") ?? "").trim();
+    const answer = isNew ? `This is a new task.${detail ? ` ${detail}` : ""}`
+      : detail || (target ? `${target.title} · ${target.project ?? ""}` : "");
     if (!answer) {
       setQuestionMessage("Add an answer to review this question.");
       return;
@@ -191,7 +195,7 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
     setAnswerReview(undefined);
     const input = { type: item.type, date: item.source.date, name: item.source.meetingName ?? "",
       team: item.team, project: item.source.project ?? "", targetDeadline: "", notes: item.quote };
-    const result = await requestReview(input, [{ question: item.question, answer }], { item, targetId });
+    const result = await requestReview(input, [{ question: item.question, answer: answer.slice(0, 300) }], { item, targetId });
     if (!result) return;
     if (!result.output.proposals.length || result.output.questions.length) {
       const nextQuestion = result.output.questions[0];
@@ -223,16 +227,20 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
   return (
     <>
       <header className="border-b border-divider bg-surface">
-        <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 px-5 sm:px-8">
           <Link className="text-xl font-semibold tracking-tight text-ink" href="/">Tasklet</Link>
-          <Link href="/" className="tasklet-button">Back to board</Link>
+          <nav aria-label="Main" className="flex flex-wrap">
+            <Link href="/" className="tasklet-button">Back to board</Link>
+            <Link href="/about" className="tasklet-button">About</Link>
+          </nav>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-5 pt-10 pb-14 sm:px-8 sm:pt-14">
         <h1 className="text-[32px] leading-tight font-semibold tracking-tight sm:text-[42px]">Add updates</h1>
-        <p className="mt-3 text-base leading-relaxed text-muted sm:text-lg">Paste a conversation and tell Tasklet where it came from.</p>
+        <p className="mt-3 text-base leading-relaxed text-muted sm:text-lg">Paste a conversation to find new tasks or update work already on your board.</p>
+        {!liveEnabled && <p className="mt-3 text-sm text-muted">Live AI is unavailable here. <Link href="/?start=demo" className="font-medium text-action underline">Explore the demo</Link> to see how proposals work.</p>}
 
-        <form hidden={Boolean(review)} onSubmit={prepareUpdate} className="tasklet-surface mt-6 space-y-5 p-5 sm:p-7">
+        <form method="post" hidden={Boolean(review)} onSubmit={prepareUpdate} className="tasklet-surface mt-6 space-y-5 p-5 sm:p-7">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="grid gap-1.5 text-sm font-medium">Source type
               <select name="type" className="tasklet-field w-full" value={type} onChange={(event) => setType(event.currentTarget.value as UpdateInput["type"])}>
@@ -265,12 +273,12 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
           </label>
           <p className="text-sm leading-relaxed text-muted">Use sample or redacted notes. Live review sends this note and relevant board context to the AI provider.</p>
           {error && <p role="alert" className="text-sm font-medium text-alert">{error}</p>}
-          <button type="submit" className="tasklet-button tasklet-button-primary">Review update</button>
+          <button type="submit" disabled={!loaded || !today} className="tasklet-button tasklet-button-primary">Preview notes</button>
         </form>
 
         {review && !saved && (
           <section aria-labelledby="update-review-title" className="tasklet-surface mt-6 p-5 sm:p-7">
-            <h2 id="update-review-title" tabIndex={-1} ref={(heading) => { heading?.focus(); }} className="text-xl font-semibold tracking-tight">Your update is ready to review</h2>
+            <h2 id="update-review-title" tabIndex={-1} ref={(heading) => { heading?.focus(); }} className="text-xl font-semibold tracking-tight">Conversation preview</h2>
             <dl className="mt-4 grid grid-cols-2 gap-4 text-sm">
               {[
                 ["Source", sourceTypes[review.type]], ["Conversation date", review.date], ["Conversation name", review.name],
@@ -282,7 +290,6 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
             <blockquote className="mt-4 max-h-64 overflow-auto rounded-control bg-canvas p-4 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">{review.notes}</blockquote>
             {error && <p role="alert" className="mt-3 text-sm text-alert">{error}</p>}
             {busy && <p role="status" className="mt-3 text-sm text-muted">Reviewing your note…</p>}
-            {!liveEnabled && <p className="mt-4 text-sm text-muted">Live processing is available only in the local preview. Your board is unchanged.</p>}
             {legacyQuestions.length ? (
               <form key={JSON.stringify(legacyQuestions)} onSubmit={answerQuestions} className="mt-4 grid gap-3">
                 <h3 className="font-semibold">One more detail</h3>
@@ -321,8 +328,8 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
               </div>
             ))}
             <div className="mt-3 flex flex-wrap gap-2">
-              {liveEnabled && !proposal && <button type="button" disabled={busy || !loaded} onClick={() => void processUpdate()} className="tasklet-button tasklet-button-primary">Find task changes</button>}
-              <button type="button" disabled={busy} className="tasklet-button" onClick={() => { setReview(undefined); setProposal(undefined); setError(""); }}>{proposal ? "Dismiss changes" : "Edit update"}</button>
+              {liveEnabled && !proposal && <button type="button" disabled={busy || !loaded} onClick={() => void processUpdate()} className="tasklet-button tasklet-button-primary">Find tasks with AI</button>}
+              <button type="button" disabled={busy} className="tasklet-button" onClick={() => { setReview(undefined); setProposal(undefined); setError(""); }}>{proposal ? "Dismiss changes" : "Edit notes"}</button>
               <Link href="/" className="tasklet-button">Back to board</Link>
             </div>
           </section>
@@ -360,18 +367,20 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
                     {answerReview ? <>
                       <ProposalList proposals={answerReview.output.proposals} tasks={workspace.tasks} />
                       <button type="button" disabled={busy} className="tasklet-button tasklet-button-primary justify-self-start" onClick={() => confirmAnswer(item)}>Confirm answer and change</button>
+                      <button type="button" className="tasklet-button justify-self-start" onClick={() => setAnswerReview(undefined)}>Change answer</button>
                     </> : (
                       <form className="grid gap-3" onSubmit={(event) => void reviewAnswer(event, item)}>
-                        {item.candidateIds.length > 0 && <label className="grid gap-1.5">Which task does this refer to?
+                        {(item.taskMatch || item.candidateIds.length > 0) && <label className="grid gap-1.5">Which task does this refer to?
                           <select name="targetId" defaultValue="" required className="tasklet-field w-full">
                             <option value="" disabled>Choose a task</option>
                             {workspace.tasks.filter(({ id }) => item.candidateIds.includes(id)).map((task) => (
                               <option key={task.id} value={task.id}>{[task.title, task.project, task.owner].filter(Boolean).join(" · ")}</option>
                             ))}
+                            {(item.taskMatch ?? !item.leaderDecision) && <option value="__new">This is a new task</option>}
                           </select>
                         </label>}
-                        <label className="grid gap-1.5">{item.candidateIds.length > 1 ? "Anything to add? (optional)" : "Your answer"}
-                          <input name="answer" maxLength={300} required={item.candidateIds.length <= 1} className="tasklet-field w-full" />
+                        <label className="grid gap-1.5">{item.taskMatch || item.candidateIds.length > 1 ? "Anything to add? (optional)" : "Your answer"}
+                          <input name="answer" maxLength={300} required={!item.taskMatch && item.candidateIds.length <= 1} className="tasklet-field w-full" />
                         </label>
                         <button type="submit" disabled={busy} className="tasklet-button tasklet-button-primary justify-self-start">{busy ? "Reviewing…" : "Review answer"}</button>
                       </form>
