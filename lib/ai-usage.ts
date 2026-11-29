@@ -8,6 +8,7 @@ export const maxProviderBytes = 48_000;
 const dailyBudget = 8_000;
 const dailyRequests = 40;
 const visitorDailyRequests = 8;
+const expandedVisitorQuotaDay = "2026-11-29";
 const visitorSpacingMs = 10_000;
 
 // One SQLite write reserves budget and the visitor slot together, even across function instances.
@@ -72,7 +73,8 @@ export function reservationParameters(ip: string, secret: string, requestBytes: 
   const visitor = createHmac("sha256", secret).update(`${day}:${ip}`).digest("hex");
   // Price conservatively: one input token per serialized byte plus allowance for provider framing.
   const neurons = Math.ceil(((requestBytes + 1_024) * 26_668 + maxOutputTokens * 204_805) / 1_000_000);
-  return [day, visitor, neurons, time.getTime(), dailyBudget, dailyRequests, visitorDailyRequests, visitorSpacingMs];
+  const visitorLimit = day === expandedVisitorQuotaDay ? visitorDailyRequests + 5 : visitorDailyRequests;
+  return [day, visitor, neurons, time.getTime(), dailyBudget, dailyRequests, visitorLimit, visitorSpacingMs];
 }
 
 export async function reservePublicAi(request: Request, requestBytes: number): Promise<"allowed" | "limited" | "unavailable"> {
