@@ -73,7 +73,7 @@ export function reservationParameters(ip: string, secret: string, requestBytes: 
   const visitor = createHmac("sha256", secret).update(`${day}:${ip}`).digest("hex");
   // Price conservatively: one input token per serialized byte plus allowance for provider framing.
   const neurons = Math.ceil(((requestBytes + 1_024) * 26_668 + maxOutputTokens * 204_805) / 1_000_000);
-  const visitorLimit = day === expandedVisitorQuotaDay ? 15 : visitorDailyRequests;
+  const visitorLimit = day === expandedVisitorQuotaDay ? 25 : visitorDailyRequests;
   return [day, visitor, neurons, time.getTime(), dailyBudget, dailyRequests, visitorLimit, visitorSpacingMs];
 }
 
