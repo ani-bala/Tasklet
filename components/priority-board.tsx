@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { Task, TaskEdit } from "../lib/task-records";
-import { applyConfirmedProposals, editTask, emptyWorkspace, undoTaskChange, validateProposals } from "../lib/task-records";
+import { editTask, emptyWorkspace, undoTaskChange, validateProposals } from "../lib/task-records";
 import { useWorkspace } from "./workspace-provider";
 import { localCalendarDate } from "../lib/update-input";
 import { getDailySummary, isClosed, needsDecision, needsReview } from "../lib/daily-summary";
-import { demoSubmissions, demoSupplierTaskId, demoTaskId } from "../lib/demo-submissions";
+import { applyDemoSubmission, demoLeader, demoSubmissions } from "../lib/demo-submissions";
 import { preferenceFields, preferencesSchema } from "../lib/workspace-preferences";
 import type { WorkspacePreferences } from "../lib/workspace-preferences";
 import { sampleSources, sampleTasks } from "../lib/sample-board";
@@ -141,14 +141,13 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
   const summary = getDailySummary(tasks, today, resolved, leaderQuestions.length);
   const greeting = localTime ? timeGreeting(localTime) : "Hello";
   const selected = tasks.find((task) => task.id === selectedId);
-  const selectedIndicators = selected && taskIndicators(selected, today, preferences, resolved[selected.id]);
+  const selectedIndicators = selected && taskIndicators(selected, today, demo ? demoLeader : preferences, resolved[selected.id]);
   const submission = demo ? demoSubmissions[demo.index] : undefined;
-  const proposal = submission?.response.proposals[0];
-  const currentDemoTask = proposal?.taskId ? tasks.find((task) => task.id === proposal.taskId) : undefined;
   const visibleSources = demo ? demoSubmissions.slice(0, demo.index).map(({ source }) => source) : sampleView ? sampleSources : workspace.sources;
 
   function startDemo() {
     setStarting(false);
+    setSelectedId(undefined);
     setDemoResolved({});
     setConfirmReset(false);
     setDemo({ index: 0, tasks: [] });
@@ -166,15 +165,13 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
   function confirmDemo() {
     if (!demo || !submission || !reviewingDemo) return;
     try {
-      const nextTasks = applyConfirmedProposals(tasks, submission.source, submission.note, submission.response, () =>
-        submission.source.id === "demo-sync" ? demoSupplierTaskId : demoTaskId,
-      );
+      const nextTasks = applyDemoSubmission(tasks, submission);
       setDemo({ index: demo.index + 1, tasks: nextTasks });
       setReviewingDemo(false);
       const next = demoSubmissions[demo.index + 1];
       setDemoMessage(next
         ? `Day ${demo.index + 1} applied. Next, review Day ${demo.index + 2} · ${next.source.label}.`
-        : "Day 3 applied. Next, open the supplier task to assign its owner.");
+        : "Day 3 applied. All three conversations are on the board.");
     } catch {
       setDemoMessage("The demo could not apply these changes. The board is intact.");
     }
@@ -263,7 +260,7 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
             {demo ? "Guided demo" : `${greeting}${preferences ? `, ${preferences.name}` : ""}!`}
           </h1>
           <div aria-live="polite" aria-atomic="true" className="mt-3 text-muted">
-            <p className="text-base leading-relaxed sm:text-lg">{demo ? "Follow three conversations and watch the demo board change." : summary.headline}</p>
+            <p className="text-base leading-relaxed sm:text-lg">{demo ? `Follow three conversations as ${demoLeader.name}, the team leader, and watch the board change.` : summary.headline}</p>
             {!demo && summary.detail && <p className="mt-1 text-sm leading-relaxed">{summary.detail}</p>}
           </div>
           {!demo && preferences?.goal && (
@@ -313,20 +310,29 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
             </div>
             <p className="mt-1 text-sm text-muted">These are predefined demo results. No live AI requests are made.</p>
             <p role="status" className="mt-2 text-sm text-muted">{demoMessage}</p>
-            {submission && proposal ? (
+            {submission ? (
               <div className="mt-3">
                 <h3 className="font-semibold">Day {demo.index + 1} · {submission.source.label}</h3>
-                <blockquote className="mt-2 border-l-2 border-divider pl-3 text-sm leading-relaxed">“{submission.note}”</blockquote>
+                <p className="mt-1 text-sm text-muted">{shortDate.format(new Date(submission.source.date))}, {submission.source.date.slice(0, 4)}</p>
+                <blockquote className="mt-2 whitespace-pre-wrap border-l-2 border-divider pl-3 text-sm leading-relaxed">{submission.note}</blockquote>
                 {reviewingDemo ? (
                   <div className="mt-4 rounded-control bg-canvas p-4">
                     <h4 className="font-semibold">Review proposed changes</h4>
-                    <p className="mt-1 text-sm">{currentDemoTask ? "Update" : "Create"} · {currentDemoTask?.title ?? proposal.title}</p>
-                    {currentDemoTask && <p className="mt-1 text-sm text-muted">The bundled result links this Sales conversation to the task created from Day 1. It updates the same task rather than adding another.</p>}
-                    <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                      <div><dt className="text-muted">Owner</dt><dd>{currentDemoTask?.owner ? `${currentDemoTask.owner} → ` : ""}{proposal.owner ?? "Missing owner"}</dd></div>
-                      <div><dt className="text-muted">Deadline</dt><dd>{currentDemoTask?.dueDate ? `${shortDate.format(new Date(currentDemoTask.dueDate))} → ` : ""}{proposal.dueDate ? shortDate.format(new Date(proposal.dueDate)) : "Missing deadline"}</dd></div>
-                    </dl>
-                    {proposal.needsClarification && <p className="mt-2 text-sm text-muted">The next action needs clarification.</p>}
+                    <ul className="mt-3 grid gap-3">
+                      {submission.response.proposals.map((change, index) => {
+                        const existing = change.kind === "update" ? tasks.find(({ id }) => id === change.taskId) : undefined;
+                        const dueDate = change.dueDate ?? existing?.dueDate;
+                        const status = change.status ?? existing?.status ?? "open";
+                        const priority = change.priority ?? existing?.priority;
+                        const formatPriority = (value?: Task["priority"]) => value
+                          ? value.charAt(0).toUpperCase() + value.slice(1) : "Unassessed";
+                        return <li key={index} className="min-w-0 rounded-control bg-surface p-3 text-sm">
+                          <p className="font-medium">{change.kind === "update" ? "Update" : "Create"} · {existing?.title ?? change.title}</p>
+                          <p className="mt-1 text-muted">{change.owner ?? existing?.owner ?? "Unassigned"} · {status === "open" ? "Open" : statusLabels[status]}{dueDate && ` · Due ${shortDate.format(new Date(dueDate))}`}</p>
+                          <p className="mt-1 text-muted">Priority: {existing && change.priority ? `${formatPriority(existing.priority)} → ` : ""}{formatPriority(priority)}</p>
+                        </li>;
+                      })}
+                    </ul>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button type="button" className="tasklet-button tasklet-button-primary" onClick={confirmDemo}>Confirm changes</button>
                       <button type="button" className="tasklet-button" onClick={() => { setReviewingDemo(false); setDemoMessage("Changes dismissed. The board is unchanged."); }}>Dismiss changes</button>
@@ -336,7 +342,7 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
               </div>
             ) : (
               <div className="mt-3">
-                <p className="text-sm">All three submissions are applied. The customer complaint is still one task. Open its details to compare both sources, or open the supplier task to assign its owner.</p>
+                <p className="text-sm">All three conversations are applied. Open Jordan’s holiday ad-copy task to see its priority change and both sources.</p>
                 <button type="button" className="tasklet-button mt-2" onClick={startDemo}>Restart demo</button>
               </div>
             )}
@@ -345,7 +351,7 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
 
         <aside aria-labelledby="input-title" className="tasklet-surface mt-10 px-5 py-5 sm:px-6">
           <h2 id="input-title" tabIndex={-1} className="text-xl font-semibold tracking-tight text-ink">
-            Needs Your Input
+            {demo ? "Needs Input From You" : "Needs Your Input"}
           </h2>
           <p className="mt-1 text-sm text-muted">{sampleView || demo ? "Example decisions, approvals and feedback that need a leader." : "Decisions, approvals and feedback your team needs from you."}</p>
           {decisions.length === 0 && leaderQuestions.length === 0 ? (
@@ -357,7 +363,7 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
                   <button type="button" onClick={(event) => openTask(task, event.currentTarget)} className="tasklet-row flex min-h-11 w-full items-center justify-between gap-3 bg-canvas px-4 py-3 text-left hover:bg-selected">
                     <span className="min-w-0">
                       <span className="block break-words text-sm font-semibold text-ink">{task.title}</span>
-                      <span className="mt-0.5 block break-words text-sm leading-relaxed text-muted">{task.needsInputReason ?? task.reviewReason}</span>
+                      <span className="mt-0.5 block break-words text-sm leading-relaxed text-muted">{task.needsInputReason ?? task.reviewReason}{demo && task.dueDate && ` · Due ${shortDate.format(new Date(task.dueDate))}`}</span>
                       {needsReview(task) && <span className="mt-1 block text-sm font-medium text-task-review">Review Recommended</span>}
                     </span>
                     <span aria-hidden="true" className="tasklet-chevron" />
@@ -408,7 +414,7 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
                   {group.length === 0 ? <p className="px-4 pt-2 pb-4 text-sm text-muted">No tasks here.</p> : (
                     <ul className="divide-y divide-divider px-2 pb-2">
                       {group.map((task) => {
-                        const indicators = taskIndicators(task, today, preferences, resolved[task.id]);
+                        const indicators = taskIndicators(task, today, demo ? demoLeader : preferences, resolved[task.id]);
                         return (
                         <li key={task.id} className="tasklet-row flex min-w-0 items-start bg-surface py-2">
                           <label className={`tasklet-check ${task.status === "cancelled" ? "cursor-default" : "cursor-pointer"}`}>
@@ -521,7 +527,7 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
             )}
             {selected.needsInputReason && (
               <section className="mt-7">
-                <h3 className="font-semibold">{resolved[selected.id] ? "Input resolved" : "Needs Your Input"}</h3>
+                <h3 className="font-semibold">{resolved[selected.id] ? "Input resolved" : demo ? "Needs Input From You" : "Needs Your Input"}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted">{selected.needsInputReason}</p>
                 {selected.needsInputFor !== "owner" && <button type="button" onClick={() => {
                   const next = { ...resolved, [selected.id]: !resolved[selected.id] };

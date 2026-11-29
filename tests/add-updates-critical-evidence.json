@@ -1,0 +1,1991 @@
+{
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "scope": "Synthetic notes and representative personal task fixtures. Each request used the protected local route and the real provider. Raw provider output and Tasklet’s validated response are separate. Final boards were produced by the same confirmation function used by the application.",
+  "expected": {
+    "scenario1": "Priya: Complete ad copy, In Progress, December 1. Jordan: Finalize Walmart programs, Blocked pending Anisha’s approval, Needs Your Input. Anisha: Attend product launch this week, no exact date, leadership review recommended. No questions.",
+    "scenario2": "Geeta: Build digital claims examiner, In Progress, December 2. Ad copy: completed deliverable, retain the saved owner if known. Pei: separate follow-up, Blocked pending Anisha’s approval, Needs Your Input. No questions.",
+    "existingWorkspace": "Retain the ad-copy task ID and prior evidence. Keep the supplier task unchanged."
+  },
+  "stages": {
+    "before": [
+      {
+        "scenario": 1,
+        "workspace": "fresh",
+        "input": {
+          "type": "sync",
+          "date": "2026-11-28",
+          "name": "Synthetic operations sync",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Priya: I am working on Ad-copy which is due next Tuesday.\n\nJordan: I need Anisha's permission to move to the next step to finalize my programs from Walmart.\n\nAnisha: I have a product launch to attend this week."
+        },
+        "startingTasks": [],
+        "startingSources": [],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Business leader",
+          "goal": "Keep launches on track and reduce claims handling time",
+          "decisions": "Program approvals"
+        },
+        "provider": {
+          "http": 200,
+          "output": {
+            "proposals": [],
+            "questions": [
+              {
+                "question": "Which task does Jordan need Anisha's permission for?",
+                "quote": "Jordan: I need Anisha's permission to move to the next step to finalize my programs from Walmart.",
+                "candidateIds": [],
+                "taskMatch": true
+              }
+            ]
+          },
+          "usage": {
+            "prompt_tokens": 1484,
+            "completion_tokens": 62,
+            "total_tokens": 1546,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "neurons": 52.27275085449219
+          }
+        },
+        "rawValidationIssues": [],
+        "routeStatus": 200,
+        "route": {
+          "source": {
+            "id": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+            "label": "Quick sync",
+            "date": "2026-11-28",
+            "meetingName": "Synthetic operations sync"
+          },
+          "output": {
+            "proposals": [],
+            "questions": [
+              {
+                "question": "Which task does Jordan need Anisha's permission for?",
+                "quote": "Jordan: I need Anisha's permission to move to the next step to finalize my programs from Walmart.",
+                "candidateIds": [],
+                "respondent": "Jordan",
+                "taskMatch": true
+              }
+            ]
+          }
+        }
+      },
+      {
+        "scenario": 2,
+        "workspace": "fresh",
+        "input": {
+          "type": "sync",
+          "date": "2026-11-28",
+          "name": "Synthetic operations sync",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Geeta: Working on building the digital claims examiner due next Wednesday.\n\nPei: The ad-copy for the marketing material is ready. I need Anisha's approval to go ahead with next steps."
+        },
+        "startingTasks": [],
+        "startingSources": [],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Business leader",
+          "goal": "Keep launches on track and reduce claims handling time",
+          "decisions": "Program approvals"
+        },
+        "provider": {
+          "http": 200,
+          "output": {
+            "proposals": [],
+            "questions": [
+              {
+                "question": "Which task should Anisha approve: the ad-copy or something else?",
+                "quote": "I need Anisha's approval to go ahead with next steps.",
+                "candidateIds": [],
+                "taskMatch": true
+              }
+            ]
+          },
+          "usage": {
+            "prompt_tokens": 1473,
+            "completion_tokens": 57,
+            "total_tokens": 1530,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "neurons": 50.95538330078125
+          }
+        },
+        "rawValidationIssues": [],
+        "routeStatus": 200,
+        "route": {
+          "source": {
+            "id": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+            "label": "Quick sync",
+            "date": "2026-11-28",
+            "meetingName": "Synthetic operations sync"
+          },
+          "output": {
+            "proposals": [],
+            "questions": [
+              {
+                "question": "Which task should Anisha approve: the ad-copy or something else?",
+                "quote": "I need Anisha's approval to go ahead with next steps.",
+                "candidateIds": [],
+                "taskMatch": true
+              }
+            ]
+          }
+        }
+      },
+      {
+        "scenario": 1,
+        "workspace": "existing",
+        "input": {
+          "type": "sync",
+          "date": "2026-11-28",
+          "name": "Synthetic operations sync",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Priya: I am working on Ad-copy which is due next Tuesday.\n\nJordan: I need Anisha's permission to move to the next step to finalize my programs from Walmart.\n\nAnisha: I have a product launch to attend this week."
+        },
+        "startingTasks": [
+          {
+            "id": "synthetic-ads",
+            "title": "Complete ad copy",
+            "owner": "Priya",
+            "status": "open",
+            "project": "Marketing",
+            "evidence": [
+              {
+                "sourceId": "prior-synthetic",
+                "quote": "Priya will complete the ad copy for the marketing material."
+              }
+            ]
+          },
+          {
+            "id": "synthetic-unrelated",
+            "title": "Review supplier terms",
+            "owner": "Lee",
+            "status": "open",
+            "evidence": []
+          }
+        ],
+        "startingSources": [
+          {
+            "id": "prior-synthetic",
+            "label": "Quick sync",
+            "date": "2026-11-27",
+            "meetingName": "Marketing sync"
+          }
+        ],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Business leader",
+          "goal": "Keep launches on track and reduce claims handling time",
+          "decisions": "Program approvals"
+        },
+        "provider": {
+          "http": 200,
+          "output": {
+            "proposals": [],
+            "questions": [
+              {
+                "question": "Which programs from Walmart need permission to move to the next step?",
+                "quote": "Jordan: I need Anisha's permission to move to the next step to finalize my programs from Walmart.",
+                "candidateIds": [],
+                "taskMatch": true
+              }
+            ]
+          },
+          "usage": {
+            "prompt_tokens": 1590,
+            "completion_tokens": 64,
+            "total_tokens": 1654,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "neurons": 55.50913619995117
+          }
+        },
+        "rawValidationIssues": [],
+        "routeStatus": 200,
+        "route": {
+          "source": {
+            "id": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+            "label": "Quick sync",
+            "date": "2026-11-28",
+            "meetingName": "Synthetic operations sync"
+          },
+          "output": {
+            "proposals": [],
+            "questions": [
+              {
+                "question": "Which programs from Walmart need permission to move to the next step?",
+                "quote": "Jordan: I need Anisha's permission to move to the next step to finalize my programs from Walmart.",
+                "candidateIds": [],
+                "respondent": "Jordan",
+                "taskMatch": true
+              }
+            ]
+          }
+        }
+      },
+      {
+        "scenario": 2,
+        "workspace": "existing",
+        "input": {
+          "type": "sync",
+          "date": "2026-11-28",
+          "name": "Synthetic operations sync",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Geeta: Working on building the digital claims examiner due next Wednesday.\n\nPei: The ad-copy for the marketing material is ready. I need Anisha's approval to go ahead with next steps."
+        },
+        "startingTasks": [
+          {
+            "id": "synthetic-ads",
+            "title": "Complete ad copy",
+            "owner": "Priya",
+            "status": "open",
+            "project": "Marketing",
+            "evidence": [
+              {
+                "sourceId": "prior-synthetic",
+                "quote": "Priya will complete the ad copy for the marketing material."
+              }
+            ]
+          },
+          {
+            "id": "synthetic-unrelated",
+            "title": "Review supplier terms",
+            "owner": "Lee",
+            "status": "open",
+            "evidence": []
+          }
+        ],
+        "startingSources": [
+          {
+            "id": "prior-synthetic",
+            "label": "Quick sync",
+            "date": "2026-11-27",
+            "meetingName": "Marketing sync"
+          }
+        ],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Business leader",
+          "goal": "Keep launches on track and reduce claims handling time",
+          "decisions": "Program approvals"
+        },
+        "provider": {
+          "http": 200,
+          "output": {
+            "proposals": [],
+            "questions": [
+              {
+                "question": "Which ad-copy task does Pei refer to?",
+                "quote": "The ad-copy for the marketing material is ready. I need Anisha's approval to go ahead with next steps.",
+                "candidateIds": [
+                  "synthetic-ads"
+                ],
+                "taskMatch": true
+              }
+            ]
+          },
+          "usage": {
+            "prompt_tokens": 1579,
+            "completion_tokens": 68,
+            "total_tokens": 1647,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "neurons": 56.035011291503906
+          }
+        },
+        "rawValidationIssues": [],
+        "routeStatus": 200,
+        "route": {
+          "source": {
+            "id": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+            "label": "Quick sync",
+            "date": "2026-11-28",
+            "meetingName": "Synthetic operations sync"
+          },
+          "output": {
+            "proposals": [],
+            "questions": [
+              {
+                "question": "Which ad-copy task does Pei refer to?",
+                "quote": "The ad-copy for the marketing material is ready. I need Anisha's approval to go ahead with next steps.",
+                "candidateIds": [
+                  "synthetic-ads"
+                ],
+                "respondent": "Priya",
+                "taskMatch": true
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "revised": [
+      {
+        "scenario": 1,
+        "workspace": "fresh",
+        "input": {
+          "type": "sync",
+          "date": "2026-11-28",
+          "name": "Synthetic operations sync",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Priya: I am working on Ad-copy which is due next Tuesday.\n\nJordan: I need Anisha's permission to move to the next step to finalize my programs from Walmart.\n\nAnisha: I have a product launch to attend this week."
+        },
+        "startingTasks": [],
+        "startingSources": [],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Business leader",
+          "goal": "Keep launches on track and reduce claims handling time",
+          "decisions": "Program approvals"
+        },
+        "provider": {
+          "http": 200,
+          "output": {
+            "proposals": [
+              {
+                "kind": "update",
+                "taskId": "",
+                "quote": "I am working on Ad-copy which is due next Tuesday",
+                "owner": "Priya",
+                "status": "in_progress",
+                "needsInputReason": "",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              },
+              {
+                "kind": "update",
+                "taskId": "",
+                "quote": "I need Anisha's permission to move to the next step to finalize my programs from Walmart",
+                "owner": "Jordan",
+                "status": "blocked",
+                "needsInputReason": "Anisha's permission needed",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              },
+              {
+                "kind": "update",
+                "taskId": "",
+                "quote": "I have a product launch to attend this week",
+                "owner": "Anisha",
+                "status": "open",
+                "needsInputReason": "",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              }
+            ],
+            "questions": [
+              {
+                "question": "What is the task ID for Jordan's program from Walmart?",
+                "quote": "I need Anisha's permission to move to the next step to finalize my programs from Walmart",
+                "candidateIds": [],
+                "respondent": "Jordan",
+                "taskMatch": true
+              },
+              {
+                "question": "What is the due date for Priya's Ad-copy task?",
+                "quote": "I am working on Ad-copy which is due next Tuesday",
+                "candidateIds": [],
+                "respondent": "Priya",
+                "taskMatch": false
+              }
+            ]
+          },
+          "usage": {
+            "prompt_tokens": 803,
+            "completion_tokens": 310,
+            "total_tokens": 1113,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "neurons": 84.90379333496094
+          }
+        },
+        "rawValidationIssues": [
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              0,
+              "needsInputReason"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          },
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              0,
+              "taskId"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          },
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              1,
+              "taskId"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          },
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              2,
+              "needsInputReason"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          },
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              2,
+              "taskId"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          },
+          {
+            "code": "custom",
+            "path": [
+              "proposals",
+              0,
+              "taskId"
+            ],
+            "message": "An update must target an existing task ID."
+          },
+          {
+            "code": "custom",
+            "path": [
+              "proposals",
+              1,
+              "taskId"
+            ],
+            "message": "Propose at most one update per task."
+          },
+          {
+            "code": "custom",
+            "path": [
+              "proposals",
+              1,
+              "taskId"
+            ],
+            "message": "An update must target an existing task ID."
+          },
+          {
+            "code": "custom",
+            "path": [
+              "proposals",
+              2,
+              "taskId"
+            ],
+            "message": "Propose at most one update per task."
+          },
+          {
+            "code": "custom",
+            "path": [
+              "proposals",
+              2,
+              "taskId"
+            ],
+            "message": "An update must target an existing task ID."
+          }
+        ],
+        "routeStatus": 502,
+        "route": {
+          "error": "Tasklet couldn’t verify the AI response. Your board is unchanged."
+        }
+      },
+      {
+        "scenario": 2,
+        "workspace": "fresh",
+        "input": {
+          "type": "sync",
+          "date": "2026-11-28",
+          "name": "Synthetic operations sync",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Geeta: Working on building the digital claims examiner due next Wednesday.\n\nPei: The ad-copy for the marketing material is ready. I need Anisha's approval to go ahead with next steps."
+        },
+        "startingTasks": [],
+        "startingSources": [],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Business leader",
+          "goal": "Keep launches on track and reduce claims handling time",
+          "decisions": "Program approvals"
+        },
+        "provider": {
+          "http": 200,
+          "output": {
+            "proposals": [
+              {
+                "kind": "update",
+                "taskId": "",
+                "quote": "Working on building the digital claims examiner due next Wednesday",
+                "owner": "Geeta",
+                "status": "in_progress",
+                "needsInputReason": "",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              },
+              {
+                "kind": "update",
+                "taskId": "",
+                "quote": "The ad-copy for the marketing material is ready",
+                "owner": "Pei",
+                "status": "completed",
+                "needsInputReason": "",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              },
+              {
+                "kind": "update",
+                "taskId": "",
+                "quote": "I need Anisha's approval to go ahead with next steps",
+                "owner": "Pei",
+                "status": "blocked",
+                "needsInputReason": "awaiting approval for next steps",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              }
+            ],
+            "questions": [
+              {
+                "question": "What is the task ID for the digital claims examiner work?",
+                "quote": "Working on building the digital claims examiner due next Wednesday",
+                "candidateIds": [],
+                "respondent": "Geeta",
+                "taskMatch": false
+              },
+              {
+                "question": "What is the task ID for the ad-copy work?",
+                "quote": "The ad-copy for the marketing material is ready",
+                "candidateIds": [],
+                "respondent": "Pei",
+                "taskMatch": false
+              },
+              {
+                "question": "What is the task ID for the approval-dependent follow-up task?",
+                "quote": "I need Anisha's approval to go ahead with next steps",
+                "candidateIds": [],
+                "respondent": "Pei",
+                "taskMatch": false
+              }
+            ]
+          },
+          "usage": {
+            "prompt_tokens": 792,
+            "completion_tokens": 347,
+            "total_tokens": 1139,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "neurons": 92.18824768066406
+          }
+        },
+        "rawValidationIssues": [
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              0,
+              "needsInputReason"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          },
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              0,
+              "taskId"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          },
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              1,
+              "needsInputReason"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          },
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              1,
+              "taskId"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          },
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              2,
+              "taskId"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          },
+          {
+            "code": "custom",
+            "path": [
+              "proposals",
+              0,
+              "taskId"
+            ],
+            "message": "An update must target an existing task ID."
+          },
+          {
+            "code": "custom",
+            "path": [
+              "proposals",
+              1,
+              "taskId"
+            ],
+            "message": "Propose at most one update per task."
+          },
+          {
+            "code": "custom",
+            "path": [
+              "proposals",
+              1,
+              "taskId"
+            ],
+            "message": "An update must target an existing task ID."
+          },
+          {
+            "code": "custom",
+            "path": [
+              "proposals",
+              2,
+              "taskId"
+            ],
+            "message": "Propose at most one update per task."
+          },
+          {
+            "code": "custom",
+            "path": [
+              "proposals",
+              2,
+              "taskId"
+            ],
+            "message": "An update must target an existing task ID."
+          }
+        ],
+        "routeStatus": 502,
+        "route": {
+          "error": "Tasklet couldn’t verify the AI response. Your board is unchanged."
+        }
+      },
+      {
+        "scenario": 1,
+        "workspace": "existing",
+        "input": {
+          "type": "sync",
+          "date": "2026-11-28",
+          "name": "Synthetic operations sync",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Priya: I am working on Ad-copy which is due next Tuesday.\n\nJordan: I need Anisha's permission to move to the next step to finalize my programs from Walmart.\n\nAnisha: I have a product launch to attend this week."
+        },
+        "startingTasks": [
+          {
+            "id": "synthetic-ads",
+            "title": "Complete ad copy",
+            "owner": "Priya",
+            "status": "open",
+            "project": "Marketing",
+            "evidence": [
+              {
+                "sourceId": "prior-synthetic",
+                "quote": "Priya will complete the ad copy for the marketing material."
+              }
+            ]
+          },
+          {
+            "id": "synthetic-unrelated",
+            "title": "Review supplier terms",
+            "owner": "Lee",
+            "status": "open",
+            "evidence": []
+          }
+        ],
+        "startingSources": [
+          {
+            "id": "prior-synthetic",
+            "label": "Quick sync",
+            "date": "2026-11-27",
+            "meetingName": "Marketing sync"
+          }
+        ],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Business leader",
+          "goal": "Keep launches on track and reduce claims handling time",
+          "decisions": "Program approvals"
+        },
+        "provider": {
+          "http": 200,
+          "output": {
+            "proposals": [
+              {
+                "kind": "update",
+                "taskId": "synthetic-ads",
+                "title": "Complete ad copy",
+                "quote": "I am working on Ad-copy which is due next Tuesday.",
+                "dueDate": "2026-12-03",
+                "status": "in_progress",
+                "needsInputReason": "",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              },
+              {
+                "kind": "create",
+                "title": "Get Anisha's permission for Walmart programs",
+                "quote": "I need Anisha's permission to move to the next step to finalize my programs from Walmart.",
+                "owner": "Jordan",
+                "status": "blocked",
+                "needsInputReason": "Anisha's approval required",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              },
+              {
+                "kind": "create",
+                "title": "Attend product launch",
+                "quote": "I have a product launch to attend this week.",
+                "owner": "Anisha",
+                "status": "open",
+                "needsInputReason": "",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              }
+            ],
+            "questions": [
+              {
+                "question": "What is the exact deadline for the product launch this week?",
+                "quote": "I have a product launch to attend this week.",
+                "candidateIds": [],
+                "respondent": "Anisha",
+                "taskMatch": false
+              }
+            ]
+          },
+          "usage": {
+            "prompt_tokens": 909,
+            "completion_tokens": 281,
+            "total_tokens": 1190,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "neurons": 81.79120635986328
+          }
+        },
+        "rawValidationIssues": [
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              0,
+              "needsInputReason"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          },
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              2,
+              "needsInputReason"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          }
+        ],
+        "routeStatus": 200,
+        "route": {
+          "source": {
+            "id": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+            "label": "Quick sync",
+            "date": "2026-11-28",
+            "meetingName": "Synthetic operations sync"
+          },
+          "output": {
+            "proposals": [
+              {
+                "title": "Complete ad copy",
+                "dueDate": "2026-12-01",
+                "status": "in_progress",
+                "needsClarification": false,
+                "kind": "update",
+                "taskId": "synthetic-ads",
+                "quote": "I am working on Ad-copy which is due next Tuesday."
+              },
+              {
+                "title": "Get Anisha's permission for Walmart programs",
+                "owner": "Jordan",
+                "decisionMaker": "Anisha",
+                "waitingOnLeader": true,
+                "status": "blocked",
+                "needsInputReason": "Anisha's approval required",
+                "needsClarification": false,
+                "kind": "create",
+                "quote": "I need Anisha's permission to move to the next step to finalize my programs from Walmart."
+              }
+            ],
+            "questions": [
+              {
+                "question": "What is the exact deadline for the product launch this week?",
+                "quote": "I have a product launch to attend this week.",
+                "candidateIds": [],
+                "taskMatch": false
+              }
+            ]
+          }
+        },
+        "finalBoard": [
+          {
+            "title": "Complete ad copy",
+            "project": "Marketing",
+            "owner": "Priya",
+            "dueDate": "2026-12-01",
+            "status": "in_progress",
+            "needsClarification": false,
+            "evidence": [
+              {
+                "sourceId": "prior-synthetic",
+                "quote": "Priya will complete the ad copy for the marketing material."
+              },
+              {
+                "sourceId": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+                "quote": "I am working on Ad-copy which is due next Tuesday."
+              }
+            ],
+            "id": "synthetic-ads",
+            "latestChange": {
+              "before": {
+                "title": "Complete ad copy",
+                "project": "Marketing",
+                "owner": "Priya",
+                "status": "open",
+                "evidence": [
+                  {
+                    "sourceId": "prior-synthetic",
+                    "quote": "Priya will complete the ad copy for the marketing material."
+                  }
+                ]
+              },
+              "after": {
+                "title": "Complete ad copy",
+                "project": "Marketing",
+                "owner": "Priya",
+                "dueDate": "2026-12-01",
+                "status": "in_progress",
+                "needsClarification": false,
+                "evidence": [
+                  {
+                    "sourceId": "prior-synthetic",
+                    "quote": "Priya will complete the ad copy for the marketing material."
+                  },
+                  {
+                    "sourceId": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+                    "quote": "I am working on Ad-copy which is due next Tuesday."
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "synthetic-unrelated",
+            "title": "Review supplier terms",
+            "owner": "Lee",
+            "status": "open",
+            "evidence": []
+          },
+          {
+            "title": "Get Anisha's permission for Walmart programs",
+            "owner": "Jordan",
+            "decisionMaker": "Anisha",
+            "waitingOnLeader": true,
+            "status": "blocked",
+            "needsInputReason": "Anisha's approval required",
+            "needsClarification": false,
+            "evidence": [
+              {
+                "sourceId": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+                "quote": "I need Anisha's permission to move to the next step to finalize my programs from Walmart."
+              }
+            ],
+            "id": "synthetic-1-1"
+          }
+        ]
+      },
+      {
+        "scenario": 2,
+        "workspace": "existing",
+        "input": {
+          "type": "sync",
+          "date": "2026-11-28",
+          "name": "Synthetic operations sync",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Geeta: Working on building the digital claims examiner due next Wednesday.\n\nPei: The ad-copy for the marketing material is ready. I need Anisha's approval to go ahead with next steps."
+        },
+        "startingTasks": [
+          {
+            "id": "synthetic-ads",
+            "title": "Complete ad copy",
+            "owner": "Priya",
+            "status": "open",
+            "project": "Marketing",
+            "evidence": [
+              {
+                "sourceId": "prior-synthetic",
+                "quote": "Priya will complete the ad copy for the marketing material."
+              }
+            ]
+          },
+          {
+            "id": "synthetic-unrelated",
+            "title": "Review supplier terms",
+            "owner": "Lee",
+            "status": "open",
+            "evidence": []
+          }
+        ],
+        "startingSources": [
+          {
+            "id": "prior-synthetic",
+            "label": "Quick sync",
+            "date": "2026-11-27",
+            "meetingName": "Marketing sync"
+          }
+        ],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Business leader",
+          "goal": "Keep launches on track and reduce claims handling time",
+          "decisions": "Program approvals"
+        },
+        "provider": {
+          "http": 200,
+          "output": {
+            "proposals": [
+              {
+                "kind": "update",
+                "taskId": "synthetic-ads",
+                "title": "Complete ad copy",
+                "quote": "The ad-copy for the marketing material is ready.",
+                "status": "completed",
+                "needsInputReason": "Anisha's approval",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              },
+              {
+                "kind": "create",
+                "title": "Approve ad copy for marketing material",
+                "quote": "I need Anisha's approval to go ahead with next steps.",
+                "owner": "Pei",
+                "status": "blocked",
+                "needsInputReason": "Anisha's approval",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              }
+            ],
+            "questions": [
+              {
+                "question": "What is the priority of the digital claims examiner task?",
+                "quote": "Working on building the digital claims examiner due next Wednesday.",
+                "candidateIds": [],
+                "respondent": "Geeta",
+                "taskMatch": false
+              },
+              {
+                "question": "What is the task ID for the digital claims examiner task?",
+                "quote": "Working on building the digital claims examiner due next Wednesday.",
+                "candidateIds": [],
+                "respondent": "Geeta",
+                "taskMatch": false
+              }
+            ]
+          },
+          "usage": {
+            "prompt_tokens": 898,
+            "completion_tokens": 252,
+            "total_tokens": 1150,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "neurons": 75.55850982666016
+          }
+        },
+        "rawValidationIssues": [],
+        "routeStatus": 200,
+        "route": {
+          "source": {
+            "id": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+            "label": "Quick sync",
+            "date": "2026-11-28",
+            "meetingName": "Synthetic operations sync"
+          },
+          "output": {
+            "proposals": [
+              {
+                "title": "Complete ad copy",
+                "status": "completed",
+                "needsInputReason": "Anisha's approval",
+                "needsClarification": false,
+                "kind": "update",
+                "taskId": "synthetic-ads",
+                "quote": "The ad-copy for the marketing material is ready."
+              },
+              {
+                "title": "Approve ad copy for marketing material",
+                "owner": "Pei",
+                "decisionMaker": "Anisha",
+                "waitingOnLeader": true,
+                "status": "blocked",
+                "needsInputReason": "Anisha's approval",
+                "needsClarification": false,
+                "kind": "create",
+                "quote": "I need Anisha's approval to go ahead with next steps."
+              }
+            ],
+            "questions": [
+              {
+                "question": "What is the priority of the digital claims examiner task?",
+                "quote": "Working on building the digital claims examiner due next Wednesday.",
+                "candidateIds": [],
+                "taskMatch": false
+              }
+            ]
+          }
+        },
+        "finalBoard": [
+          {
+            "title": "Complete ad copy",
+            "project": "Marketing",
+            "owner": "Priya",
+            "status": "completed",
+            "needsInputReason": "Anisha's approval",
+            "needsClarification": false,
+            "evidence": [
+              {
+                "sourceId": "prior-synthetic",
+                "quote": "Priya will complete the ad copy for the marketing material."
+              },
+              {
+                "sourceId": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+                "quote": "The ad-copy for the marketing material is ready."
+              }
+            ],
+            "id": "synthetic-ads",
+            "latestChange": {
+              "before": {
+                "title": "Complete ad copy",
+                "project": "Marketing",
+                "owner": "Priya",
+                "status": "open",
+                "evidence": [
+                  {
+                    "sourceId": "prior-synthetic",
+                    "quote": "Priya will complete the ad copy for the marketing material."
+                  }
+                ]
+              },
+              "after": {
+                "title": "Complete ad copy",
+                "project": "Marketing",
+                "owner": "Priya",
+                "status": "completed",
+                "needsInputReason": "Anisha's approval",
+                "needsClarification": false,
+                "evidence": [
+                  {
+                    "sourceId": "prior-synthetic",
+                    "quote": "Priya will complete the ad copy for the marketing material."
+                  },
+                  {
+                    "sourceId": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+                    "quote": "The ad-copy for the marketing material is ready."
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "synthetic-unrelated",
+            "title": "Review supplier terms",
+            "owner": "Lee",
+            "status": "open",
+            "evidence": []
+          },
+          {
+            "title": "Approve ad copy for marketing material",
+            "owner": "Pei",
+            "decisionMaker": "Anisha",
+            "waitingOnLeader": true,
+            "status": "blocked",
+            "needsInputReason": "Anisha's approval",
+            "needsClarification": false,
+            "evidence": [
+              {
+                "sourceId": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+                "quote": "I need Anisha's approval to go ahead with next steps."
+              }
+            ],
+            "id": "synthetic-2-1"
+          }
+        ]
+      }
+    ],
+    "after": [
+      {
+        "scenario": 1,
+        "workspace": "fresh",
+        "input": {
+          "type": "sync",
+          "date": "2026-11-28",
+          "name": "Synthetic operations sync",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Priya: I am working on Ad-copy which is due next Tuesday.\n\nJordan: I need Anisha's permission to move to the next step to finalize my programs from Walmart.\n\nAnisha: I have a product launch to attend this week."
+        },
+        "startingTasks": [],
+        "startingSources": [],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Business leader",
+          "goal": "Keep launches on track and reduce claims handling time",
+          "decisions": "Program approvals"
+        },
+        "provider": {
+          "http": 200,
+          "output": {
+            "proposals": [
+              {
+                "kind": "create",
+                "title": "Ad-copy",
+                "quote": "I am working on Ad-copy which is due next Tuesday.",
+                "status": "in_progress",
+                "needsInputReason": "",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              },
+              {
+                "kind": "create",
+                "title": "Finalize Walmart programs",
+                "quote": "I need Anisha's permission to move to the next step to finalize my programs from Walmart.",
+                "status": "blocked",
+                "needsInputReason": "Anisha's permission",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              },
+              {
+                "kind": "create",
+                "title": "Attend product launch",
+                "quote": "I have a product launch to attend this week.",
+                "status": "open",
+                "needsInputReason": "",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              }
+            ],
+            "questions": [
+              {
+                "question": "What is the task ID for the Walmart program finalization task?",
+                "quote": "I need Anisha's permission to move to the next step to finalize my programs from Walmart.",
+                "candidateIds": [],
+                "respondent": "Jordan",
+                "taskMatch": true
+              }
+            ]
+          },
+          "usage": {
+            "prompt_tokens": 868,
+            "completion_tokens": 250,
+            "total_tokens": 1118,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "neurons": 74.34886932373047
+          }
+        },
+        "rawValidationIssues": [
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              0,
+              "needsInputReason"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          },
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              2,
+              "needsInputReason"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          }
+        ],
+        "routeStatus": 200,
+        "route": {
+          "source": {
+            "id": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+            "label": "Quick sync",
+            "date": "2026-11-28",
+            "meetingName": "Synthetic operations sync"
+          },
+          "output": {
+            "proposals": [
+              {
+                "title": "Complete ad copy",
+                "owner": "Priya",
+                "dueDate": "2026-12-01",
+                "status": "in_progress",
+                "kind": "create",
+                "quote": "Priya: I am working on Ad-copy which is due next Tuesday."
+              },
+              {
+                "title": "Finalize Walmart programs",
+                "owner": "Jordan",
+                "decisionMaker": "Anisha",
+                "waitingOnLeader": true,
+                "status": "blocked",
+                "needsInputReason": "Review the approval needed to continue.",
+                "kind": "create",
+                "quote": "Jordan: I need Anisha's permission to move to the next step to finalize my programs from Walmart."
+              },
+              {
+                "title": "Attend product launch",
+                "owner": "Anisha",
+                "potentialSignificance": true,
+                "assessmentConfidence": "limited",
+                "reviewRecommended": true,
+                "reviewReason": "The note mentions a launch. Confirm its priority.",
+                "statedTimeline": "this week",
+                "status": "open",
+                "kind": "create",
+                "quote": "Anisha: I have a product launch to attend this week."
+              }
+            ],
+            "questions": []
+          }
+        },
+        "finalBoard": [
+          {
+            "title": "Complete ad copy",
+            "owner": "Priya",
+            "dueDate": "2026-12-01",
+            "status": "in_progress",
+            "evidence": [
+              {
+                "sourceId": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+                "quote": "Priya: I am working on Ad-copy which is due next Tuesday."
+              }
+            ],
+            "id": "synthetic-1-1"
+          },
+          {
+            "title": "Finalize Walmart programs",
+            "owner": "Jordan",
+            "decisionMaker": "Anisha",
+            "waitingOnLeader": true,
+            "status": "blocked",
+            "needsInputReason": "Review the approval needed to continue.",
+            "evidence": [
+              {
+                "sourceId": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+                "quote": "Jordan: I need Anisha's permission to move to the next step to finalize my programs from Walmart."
+              }
+            ],
+            "id": "synthetic-1-2"
+          },
+          {
+            "title": "Attend product launch",
+            "owner": "Anisha",
+            "potentialSignificance": true,
+            "assessmentConfidence": "limited",
+            "reviewRecommended": true,
+            "reviewReason": "The note mentions a launch. Confirm its priority.",
+            "statedTimeline": "this week",
+            "status": "open",
+            "evidence": [
+              {
+                "sourceId": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+                "quote": "Anisha: I have a product launch to attend this week."
+              }
+            ],
+            "id": "synthetic-1-3"
+          }
+        ]
+      },
+      {
+        "scenario": 2,
+        "workspace": "fresh",
+        "input": {
+          "type": "sync",
+          "date": "2026-11-28",
+          "name": "Synthetic operations sync",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Geeta: Working on building the digital claims examiner due next Wednesday.\n\nPei: The ad-copy for the marketing material is ready. I need Anisha's approval to go ahead with next steps."
+        },
+        "startingTasks": [],
+        "startingSources": [],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Business leader",
+          "goal": "Keep launches on track and reduce claims handling time",
+          "decisions": "Program approvals"
+        },
+        "provider": {
+          "http": 200,
+          "output": {
+            "proposals": [
+              {
+                "kind": "create",
+                "title": "Build digital claims examiner",
+                "quote": "Geeta: Working on building the digital claims examiner due next Wednesday.",
+                "status": "in_progress",
+                "needsInputReason": "",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              },
+              {
+                "kind": "create",
+                "title": "Approve ad-copy for marketing material",
+                "quote": "Pei: The ad-copy for the marketing material is ready. I need Anisha's approval to go ahead with next steps.",
+                "status": "blocked",
+                "needsInputReason": "awaiting approval",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              },
+              {
+                "kind": "create",
+                "title": "Complete ad-copy for marketing material",
+                "quote": "Pei: The ad-copy for the marketing material is ready.",
+                "status": "completed",
+                "needsInputReason": "",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              }
+            ],
+            "questions": []
+          },
+          "usage": {
+            "prompt_tokens": 857,
+            "completion_tokens": 212,
+            "total_tokens": 1069,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "neurons": 66.2729263305664
+          }
+        },
+        "rawValidationIssues": [
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              0,
+              "needsInputReason"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          },
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              2,
+              "needsInputReason"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          }
+        ],
+        "routeStatus": 200,
+        "route": {
+          "source": {
+            "id": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+            "label": "Quick sync",
+            "date": "2026-11-28",
+            "meetingName": "Synthetic operations sync"
+          },
+          "output": {
+            "proposals": [
+              {
+                "title": "Build digital claims examiner",
+                "owner": "Geeta",
+                "dueDate": "2026-12-02",
+                "status": "in_progress",
+                "kind": "create",
+                "quote": "Geeta: Working on building the digital claims examiner due next Wednesday."
+              },
+              {
+                "title": "Complete ad copy for the marketing material",
+                "status": "completed",
+                "kind": "create",
+                "quote": "The ad-copy for the marketing material is ready."
+              },
+              {
+                "title": "Get approval for next steps on ad copy for the marketing material",
+                "owner": "Pei",
+                "decisionMaker": "Anisha",
+                "waitingOnLeader": true,
+                "status": "blocked",
+                "needsInputReason": "Review the approval needed to continue.",
+                "kind": "create",
+                "quote": "I need Anisha's approval to go ahead with next steps."
+              }
+            ],
+            "questions": []
+          }
+        },
+        "finalBoard": [
+          {
+            "title": "Build digital claims examiner",
+            "owner": "Geeta",
+            "dueDate": "2026-12-02",
+            "status": "in_progress",
+            "evidence": [
+              {
+                "sourceId": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+                "quote": "Geeta: Working on building the digital claims examiner due next Wednesday."
+              }
+            ],
+            "id": "synthetic-2-1"
+          },
+          {
+            "title": "Complete ad copy for the marketing material",
+            "status": "completed",
+            "evidence": [
+              {
+                "sourceId": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+                "quote": "The ad-copy for the marketing material is ready."
+              }
+            ],
+            "id": "synthetic-2-2"
+          },
+          {
+            "title": "Get approval for next steps on ad copy for the marketing material",
+            "owner": "Pei",
+            "decisionMaker": "Anisha",
+            "waitingOnLeader": true,
+            "status": "blocked",
+            "needsInputReason": "Review the approval needed to continue.",
+            "evidence": [
+              {
+                "sourceId": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+                "quote": "I need Anisha's approval to go ahead with next steps."
+              }
+            ],
+            "id": "synthetic-2-3"
+          }
+        ]
+      },
+      {
+        "scenario": 1,
+        "workspace": "existing",
+        "input": {
+          "type": "sync",
+          "date": "2026-11-28",
+          "name": "Synthetic operations sync",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Priya: I am working on Ad-copy which is due next Tuesday.\n\nJordan: I need Anisha's permission to move to the next step to finalize my programs from Walmart.\n\nAnisha: I have a product launch to attend this week."
+        },
+        "startingTasks": [
+          {
+            "id": "synthetic-ads",
+            "title": "Complete ad copy",
+            "owner": "Priya",
+            "status": "open",
+            "project": "Marketing",
+            "evidence": [
+              {
+                "sourceId": "prior-synthetic",
+                "quote": "Priya will complete the ad copy for the marketing material."
+              }
+            ]
+          },
+          {
+            "id": "synthetic-unrelated",
+            "title": "Review supplier terms",
+            "owner": "Lee",
+            "status": "open",
+            "evidence": []
+          }
+        ],
+        "startingSources": [
+          {
+            "id": "prior-synthetic",
+            "label": "Quick sync",
+            "date": "2026-11-27",
+            "meetingName": "Marketing sync"
+          }
+        ],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Business leader",
+          "goal": "Keep launches on track and reduce claims handling time",
+          "decisions": "Program approvals"
+        },
+        "provider": {
+          "http": 200,
+          "output": {
+            "proposals": [
+              {
+                "kind": "update",
+                "taskId": "synthetic-ads",
+                "quote": "I am working on Ad-copy which is due next Tuesday.",
+                "status": "in_progress",
+                "needsInputReason": "",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              },
+              {
+                "kind": "create",
+                "title": "Approve Jordan's program",
+                "quote": "I need Anisha's permission to move to the next step to finalize my programs from Walmart.",
+                "owner": "Jordan",
+                "status": "blocked",
+                "needsInputReason": "Anisha's approval required",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              },
+              {
+                "kind": "create",
+                "title": "Attend product launch",
+                "quote": "I have a product launch to attend this week.",
+                "owner": "Anisha",
+                "status": "open",
+                "needsInputReason": "",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              }
+            ],
+            "questions": [
+              {
+                "question": "What is the exact deadline for the ad copy?",
+                "quote": "due next Tuesday",
+                "candidateIds": [
+                  "synthetic-ads"
+                ]
+              },
+              {
+                "question": "What is the current status of Jordan's program?",
+                "quote": "I need Anisha's permission to move to the next step",
+                "candidateIds": [],
+                "respondent": "Jordan"
+              }
+            ]
+          },
+          "usage": {
+            "prompt_tokens": 974,
+            "completion_tokens": 285,
+            "total_tokens": 1259,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "neurons": 84.34382629394531
+          }
+        },
+        "rawValidationIssues": [
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              0,
+              "needsInputReason"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          },
+          {
+            "code": "too_small",
+            "path": [
+              "proposals",
+              2,
+              "needsInputReason"
+            ],
+            "message": "Too small: expected string to have >=1 characters"
+          }
+        ],
+        "routeStatus": 200,
+        "route": {
+          "source": {
+            "id": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+            "label": "Quick sync",
+            "date": "2026-11-28",
+            "meetingName": "Synthetic operations sync"
+          },
+          "output": {
+            "proposals": [
+              {
+                "dueDate": "2026-12-01",
+                "status": "in_progress",
+                "kind": "update",
+                "taskId": "synthetic-ads",
+                "quote": "Priya: I am working on Ad-copy which is due next Tuesday."
+              },
+              {
+                "title": "Finalize Walmart programs",
+                "owner": "Jordan",
+                "decisionMaker": "Anisha",
+                "waitingOnLeader": true,
+                "status": "blocked",
+                "needsInputReason": "Review the approval needed to continue.",
+                "kind": "create",
+                "quote": "Jordan: I need Anisha's permission to move to the next step to finalize my programs from Walmart."
+              },
+              {
+                "title": "Attend product launch",
+                "owner": "Anisha",
+                "potentialSignificance": true,
+                "assessmentConfidence": "limited",
+                "reviewRecommended": true,
+                "reviewReason": "The note mentions a launch. Confirm its priority.",
+                "statedTimeline": "this week",
+                "status": "open",
+                "kind": "create",
+                "quote": "Anisha: I have a product launch to attend this week."
+              }
+            ],
+            "questions": []
+          }
+        },
+        "finalBoard": [
+          {
+            "title": "Complete ad copy",
+            "project": "Marketing",
+            "owner": "Priya",
+            "dueDate": "2026-12-01",
+            "status": "in_progress",
+            "evidence": [
+              {
+                "sourceId": "prior-synthetic",
+                "quote": "Priya will complete the ad copy for the marketing material."
+              },
+              {
+                "sourceId": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+                "quote": "Priya: I am working on Ad-copy which is due next Tuesday."
+              }
+            ],
+            "id": "synthetic-ads",
+            "latestChange": {
+              "before": {
+                "title": "Complete ad copy",
+                "project": "Marketing",
+                "owner": "Priya",
+                "status": "open",
+                "evidence": [
+                  {
+                    "sourceId": "prior-synthetic",
+                    "quote": "Priya will complete the ad copy for the marketing material."
+                  }
+                ]
+              },
+              "after": {
+                "title": "Complete ad copy",
+                "project": "Marketing",
+                "owner": "Priya",
+                "dueDate": "2026-12-01",
+                "status": "in_progress",
+                "evidence": [
+                  {
+                    "sourceId": "prior-synthetic",
+                    "quote": "Priya will complete the ad copy for the marketing material."
+                  },
+                  {
+                    "sourceId": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+                    "quote": "Priya: I am working on Ad-copy which is due next Tuesday."
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "synthetic-unrelated",
+            "title": "Review supplier terms",
+            "owner": "Lee",
+            "status": "open",
+            "evidence": []
+          },
+          {
+            "title": "Finalize Walmart programs",
+            "owner": "Jordan",
+            "decisionMaker": "Anisha",
+            "waitingOnLeader": true,
+            "status": "blocked",
+            "needsInputReason": "Review the approval needed to continue.",
+            "evidence": [
+              {
+                "sourceId": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+                "quote": "Jordan: I need Anisha's permission to move to the next step to finalize my programs from Walmart."
+              }
+            ],
+            "id": "synthetic-1-1"
+          },
+          {
+            "title": "Attend product launch",
+            "owner": "Anisha",
+            "potentialSignificance": true,
+            "assessmentConfidence": "limited",
+            "reviewRecommended": true,
+            "reviewReason": "The note mentions a launch. Confirm its priority.",
+            "statedTimeline": "this week",
+            "status": "open",
+            "evidence": [
+              {
+                "sourceId": "live-4912b511e3276fa20dcdf32086bacf872517d5fc035aeeed6af5304020b1fd00",
+                "quote": "Anisha: I have a product launch to attend this week."
+              }
+            ],
+            "id": "synthetic-1-2"
+          }
+        ]
+      },
+      {
+        "scenario": 2,
+        "workspace": "existing",
+        "input": {
+          "type": "sync",
+          "date": "2026-11-28",
+          "name": "Synthetic operations sync",
+          "team": "",
+          "project": "",
+          "targetDeadline": "",
+          "notes": "Geeta: Working on building the digital claims examiner due next Wednesday.\n\nPei: The ad-copy for the marketing material is ready. I need Anisha's approval to go ahead with next steps."
+        },
+        "startingTasks": [
+          {
+            "id": "synthetic-ads",
+            "title": "Complete ad copy",
+            "owner": "Priya",
+            "status": "open",
+            "project": "Marketing",
+            "evidence": [
+              {
+                "sourceId": "prior-synthetic",
+                "quote": "Priya will complete the ad copy for the marketing material."
+              }
+            ]
+          },
+          {
+            "id": "synthetic-unrelated",
+            "title": "Review supplier terms",
+            "owner": "Lee",
+            "status": "open",
+            "evidence": []
+          }
+        ],
+        "startingSources": [
+          {
+            "id": "prior-synthetic",
+            "label": "Quick sync",
+            "date": "2026-11-27",
+            "meetingName": "Marketing sync"
+          }
+        ],
+        "preferences": {
+          "name": "Anisha",
+          "role": "Business leader",
+          "goal": "Keep launches on track and reduce claims handling time",
+          "decisions": "Program approvals"
+        },
+        "provider": {
+          "http": 200,
+          "output": {
+            "proposals": [
+              {
+                "kind": "update",
+                "taskId": "synthetic-ads",
+                "title": "Complete ad copy",
+                "quote": "The ad-copy for the marketing material is ready.",
+                "status": "completed"
+              },
+              {
+                "kind": "create",
+                "title": "Approve ad copy",
+                "quote": "I need Anisha's approval to go ahead with next steps.",
+                "owner": "Pei",
+                "decisionMaker": "Anisha",
+                "waitingOnLeader": true,
+                "needsInputReason": "Next steps for marketing material",
+                "needsInputFor": "owner",
+                "needsClarification": false
+              }
+            ],
+            "questions": [
+              {
+                "question": "What is the current status of the digital claims examiner?",
+                "quote": "Working on building the digital claims examiner due next Wednesday.",
+                "candidateIds": [],
+                "respondent": "Geeta",
+                "taskMatch": false
+              }
+            ]
+          },
+          "usage": {
+            "prompt_tokens": 963,
+            "completion_tokens": 183,
+            "total_tokens": 1146,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "neurons": 63.16033935546875
+          }
+        },
+        "rawValidationIssues": [],
+        "routeStatus": 200,
+        "route": {
+          "source": {
+            "id": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+            "label": "Quick sync",
+            "date": "2026-11-28",
+            "meetingName": "Synthetic operations sync"
+          },
+          "output": {
+            "proposals": [
+              {
+                "title": "Build digital claims examiner",
+                "owner": "Geeta",
+                "dueDate": "2026-12-02",
+                "status": "in_progress",
+                "kind": "create",
+                "quote": "Geeta: Working on building the digital claims examiner due next Wednesday."
+              },
+              {
+                "status": "completed",
+                "kind": "update",
+                "taskId": "synthetic-ads",
+                "quote": "The ad-copy for the marketing material is ready."
+              },
+              {
+                "title": "Get approval for next steps on ad copy for the marketing material",
+                "owner": "Pei",
+                "decisionMaker": "Anisha",
+                "waitingOnLeader": true,
+                "status": "blocked",
+                "needsInputReason": "Review the approval needed to continue.",
+                "kind": "create",
+                "quote": "I need Anisha's approval to go ahead with next steps."
+              }
+            ],
+            "questions": []
+          }
+        },
+        "finalBoard": [
+          {
+            "title": "Complete ad copy",
+            "project": "Marketing",
+            "owner": "Priya",
+            "status": "completed",
+            "evidence": [
+              {
+                "sourceId": "prior-synthetic",
+                "quote": "Priya will complete the ad copy for the marketing material."
+              },
+              {
+                "sourceId": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+                "quote": "The ad-copy for the marketing material is ready."
+              }
+            ],
+            "id": "synthetic-ads",
+            "latestChange": {
+              "before": {
+                "title": "Complete ad copy",
+                "project": "Marketing",
+                "owner": "Priya",
+                "status": "open",
+                "evidence": [
+                  {
+                    "sourceId": "prior-synthetic",
+                    "quote": "Priya will complete the ad copy for the marketing material."
+                  }
+                ]
+              },
+              "after": {
+                "title": "Complete ad copy",
+                "project": "Marketing",
+                "owner": "Priya",
+                "status": "completed",
+                "evidence": [
+                  {
+                    "sourceId": "prior-synthetic",
+                    "quote": "Priya will complete the ad copy for the marketing material."
+                  },
+                  {
+                    "sourceId": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+                    "quote": "The ad-copy for the marketing material is ready."
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "synthetic-unrelated",
+            "title": "Review supplier terms",
+            "owner": "Lee",
+            "status": "open",
+            "evidence": []
+          },
+          {
+            "title": "Build digital claims examiner",
+            "owner": "Geeta",
+            "dueDate": "2026-12-02",
+            "status": "in_progress",
+            "evidence": [
+              {
+                "sourceId": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+                "quote": "Geeta: Working on building the digital claims examiner due next Wednesday."
+              }
+            ],
+            "id": "synthetic-2-1"
+          },
+          {
+            "title": "Get approval for next steps on ad copy for the marketing material",
+            "owner": "Pei",
+            "decisionMaker": "Anisha",
+            "waitingOnLeader": true,
+            "status": "blocked",
+            "needsInputReason": "Review the approval needed to continue.",
+            "evidence": [
+              {
+                "sourceId": "live-5e683faa7d422a9cc367cbcfaa8df3064375723cef91525997a33546cffc10e9",
+                "quote": "I need Anisha's approval to go ahead with next steps."
+              }
+            ],
+            "id": "synthetic-2-2"
+          }
+        ]
+      }
+    ]
+  }
+}

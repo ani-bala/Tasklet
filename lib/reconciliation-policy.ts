@@ -4,6 +4,7 @@ import type { Clarification, Source, Task, ProposalResponse } from "./task-recor
 const canonical = (value?: string) => value?.trim().toLowerCase().replace(/\s+/g, " ") ?? "";
 
 const firstPersonWork = /^(?:I['’](?:ll|m)\s|I\s+(?:am|will|need)\s)/i;
+const workUnderway = /^(?:(?:I['’]m|I am)\s+)?(?:still\s+)?working on\b/i;
 const approvalDependency = /\b(?:blocked|waiting|until|before proceeding|need(?:s|ed)?\b[^.!?]*\b(?:permission|approval|sign[- ]off))\b/i;
 const speakerLabel = /^([\p{L}][\p{L} .’'-]{0,59}):\s*(.+)$/u;
 const namedPermission = /\bneeds?\s+([\p{Lu}][\p{L}-]*(?:\s+[\p{Lu}][\p{L}-]*){0,3})['’]s\s+(?:approval|permission|sign[- ]off)\b/u;
@@ -18,11 +19,13 @@ const explicitHandoff = /\b(?:will take over|is taking over)\b/i;
 const deadlineMove = /^(?:move|change|push back|extend)\s+.*\bdeadline\b/i;
 
 function statedWeekdayDeadline(quote: string, sourceDate: string) {
-  const matches = [...quote.matchAll(/\b(?:by\s+|due\s+(?:on\s+)?|deadline\s+(?:to|is|on)\s+)(?:this\s+)?(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)\b(?!\s*,?\s*(?:\d|Jan\w*|Feb\w*|Mar\w*|Apr\w*|May\b|Jun\w*|Jul\w*|Aug\w*|Sep\w*|Oct\w*|Nov\w*|Dec\w*))/gi)];
+  const matches = [...quote.matchAll(/\b(?:by\s+|due\s+(?:on\s+)?|deadline\s+(?:to|is|on)\s+)(?:(this|next)\s+)?(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)\b(?!\s*,?\s*(?:\d|Jan\w*|Feb\w*|Mar\w*|Apr\w*|May\b|Jun\w*|Jul\w*|Aug\w*|Sep\w*|Oct\w*|Nov\w*|Dec\w*))/gi)];
   if (matches.length !== 1 || /\b(?:originally|was due|no longer)\b/i.test(quote)) return undefined;
   const date = new Date(`${sourceDate}T00:00:00Z`);
-  const weekday = weekdays.indexOf(matches[0][1].toLowerCase());
-  date.setUTCDate(date.getUTCDate() + (weekday - date.getUTCDay() + 7) % 7);
+  const [, qualifier, name] = matches[0];
+  const weekday = weekdays.indexOf(name.toLowerCase());
+  const days = (weekday - date.getUTCDay() + 7) % 7;
+  date.setUTCDate(date.getUTCDate() + (!days && qualifier?.toLowerCase() === "next" ? 7 : days));
   return date.toISOString().slice(0, 10);
 }
 
@@ -55,6 +58,80 @@ function groundRespondent(question: Clarification, tasks: readonly Task[], leade
   return supported ? { ...scoped, respondent: supported } : scoped;
 }
 
+type GroundedCommitment = {
+  quote: string;
+  title: string;
+  fields: Partial<Pick<Task, "owner" | "decisionMaker" | "status" | "dueDate" | "statedTimeline">>;
+};
+
+function namedCommitments(notes: string, sourceDate: string): GroundedCommitment[] {
+  const commitments: GroundedCommitment[] = [];
+  const topic = (value: string) => value.trim().replace(/^(?:the|a|an|my)\s+/i, "").replace(/[.!?]+$/, "").replace(/\bad-copy\b/gi, "ad copy");
+  for (const line of notes.split(/\r?\n/).map((entry) => entry.trim())) {
+    const labelled = speakerLabel.exec(line);
+    if (!labelled) continue;
+    const [, owner, speech] = labelled;
+    const dueDate = statedWeekdayDeadline(line, sourceDate);
+    const work = workUnderway.exec(speech);
+    if (work && dueDate && !/[.!?]\s+\S/.test(speech)) {
+      const subject = topic(speech.slice(work[0].length).replace(/\s+(?:which\s+is\s+)?(?:by|due)\b.*$/i, ""));
+      if (taskContextWordsIn(subject).length >= 2) {
+        const building = /^building\s+/i.exec(subject);
+        const title = building ? `Build ${topic(subject.slice(building[0].length))}` : `Complete ${subject}`;
+        commitments.push({ quote: line, title, fields: { owner, dueDate, status: "in_progress" } });
+      }
+      continue;
+    }
+    const attendance = /^I have\s+(.+?)\s+to attend\s+((?:this|next)\s+(?:week|month|quarter))[.!]?$/i.exec(speech);
+    if (attendance && taskContextWordsIn(attendance[1]).length) {
+      commitments.push({ quote: line, title: `Attend ${topic(attendance[1])}`, fields: { owner, status: "open", statedTimeline: attendance[2] } });
+      continue;
+    }
+    const approval = namedPermission.exec(speech);
+    if (!approval || !/\b(?:go ahead|move to the next step|proceed|before|until)\b/i.test(speech)) continue;
+    const ready = /^(.+?)\s+is ready[.!]\s+(I\s+need\s+.+)$/i.exec(speech);
+    if (ready && taskContextWordsIn(ready[1]).length >= 2) {
+      const subject = topic(ready[1]);
+      const approvalQuote = ready[2];
+      const readinessQuote = speech.slice(0, speech.lastIndexOf(approvalQuote)).trimEnd();
+      commitments.push({ quote: readinessQuote, title: `Complete ${subject}`, fields: { status: "completed" } });
+      commitments.push({ quote: approvalQuote, title: `Get approval for next steps on ${subject}`, fields: { owner, decisionMaker: approval[1], status: "blocked" } });
+      continue;
+    }
+    const approvedWork = /\b(finalize|complete|finish|submit|publish)\s+(.+?)[.!]?$/i.exec(speech);
+    if (approvedWork && taskContextWordsIn(approvedWork[2]).length >= 2) {
+      const subject = topic(approvedWork[2]).replace(/^programs from (.+)$/i, "$1 programs");
+      const verb = approvedWork[1][0].toUpperCase() + approvedWork[1].slice(1).toLowerCase();
+      commitments.push({ quote: line, title: `${verb} ${subject}`, fields: { owner, decisionMaker: approval[1], status: "blocked" } });
+    }
+  }
+  return commitments;
+}
+
+function reconcileCommitment(commitment: GroundedCommitment, tasks: readonly Task[], source: Source): {
+  quote: string; proposal?: ProposalResponse["proposals"][number]; question?: Clarification;
+} {
+  const { title, quote, fields } = commitment;
+  const titleWords = new Set(taskContextWordsIn(title));
+  const matches = tasks.filter((task) => {
+    if (source.project && task.project && canonical(source.project) !== canonical(task.project)) return false;
+    if (sameTaskTitle(task.title, title)) return true;
+    if (fields.status !== "completed" || /\b(?:approval|approve|next steps)\b/i.test(task.title)) return false;
+    const words = taskContextWordsIn(task.title);
+    return words.length >= 2 && words.every((word) => titleWords.has(word));
+  });
+  if (matches.length > 1) {
+    const projectMatches = matches.filter(({ project }) => project && canonical(quote).includes(canonical(project)));
+    if (projectMatches.length === 1) matches.splice(0, matches.length, projectMatches[0]);
+  }
+  if (matches.length > 1) return { quote, question: {
+    question: `Which task does “${title.slice(0, 120)}” refer to?`, quote, candidateIds: matches.slice(0, 8).map(({ id }) => id), taskMatch: true,
+  } };
+  const [existing] = matches;
+  if (existing) return { quote, proposal: { kind: "update", taskId: existing.id, quote, ...fields } };
+  return { quote, proposal: { kind: "create", title, quote, ...fields } };
+}
+
 export function verifyReconciliation(
   raw: unknown,
   tasks: readonly Task[],
@@ -65,12 +142,16 @@ export function verifyReconciliation(
   clarifications: readonly { question: string; answer: string }[] = [],
   selectedTaskId?: string,
 ): ProposalResponse {
-  const candidate = raw as { proposals?: unknown[] } | null;
+  const candidate = raw as { proposals?: unknown[]; questions?: unknown[] } | null;
+  const grounded = selectedTaskId === undefined && Array.isArray(candidate?.questions)
+    ? namedCommitments(notes, incoming.date).map((commitment) => reconcileCommitment(commitment, tasks, incoming)) : [];
+  const groundedScope = (quote: unknown) => typeof quote === "string" && quote.trim() && notes.includes(quote) &&
+    grounded.some((entry) => overlapsQuote(entry.quote, quote));
   const optionalText = ["owner", "project", "decisionMaker", "priorityReason", "needsInputReason", "reviewReason", "statedTimeline"];
   const normalized = candidate && Array.isArray(candidate.proposals) ? {
     ...candidate,
-    proposals: candidate.proposals.map((entry) => {
-      if (!entry || typeof entry !== "object") return entry;
+    proposals: [...candidate.proposals.flatMap((entry) => {
+      if (!entry || typeof entry !== "object") return [entry];
       const fields = Object.fromEntries(Object.entries(entry).filter(([key, value]) =>
         !(optionalText.includes(key) && typeof value === "string" && !value.trim())));
       // An answer can corroborate the scoped excerpt. Keep the original conversation quote on the task.
@@ -81,8 +162,13 @@ export function verifyReconciliation(
           fields.quote = notes;
         }
       }
-      return fields;
-    }),
+      const validTarget = fields.kind !== "update" || fields.taskId === "" || tasks.some(({ id }) => id === fields.taskId);
+      return groundedScope(fields.quote) && validTarget ? [] : [fields];
+    }), ...grounded.flatMap(({ proposal }) => proposal ? [proposal] : [])],
+    questions: Array.isArray(candidate.questions) ? [
+      ...candidate.questions.filter((entry) => !entry || typeof entry !== "object" || !("quote" in entry) || !groundedScope(entry.quote)),
+      ...grounded.flatMap(({ question }) => question ? [question] : []),
+    ] : candidate.questions,
   } : raw;
   const result = validateProposals(normalized, tasks, notes);
   if (!result.success) throw new Error("invalid_proposal");
@@ -125,7 +211,9 @@ export function verifyReconciliation(
     const labelled = lines.length === 1 ? speakerLabel.exec(lines[0]) : null;
     const speech = labelled?.[2] ?? proposal.quote.trim();
     const previous = proposal.kind === "update" ? ids.get(proposal.taskId) : undefined;
-    if (previous && selectedTaskId === undefined) {
+    const groundedUpdate = grounded.some(({ proposal: explicit }) =>
+      explicit?.kind === "update" && explicit.taskId === previous?.id && explicit.quote === proposal.quote);
+    if (previous && selectedTaskId === undefined && !groundedUpdate) {
       if (!hasTaskContext(previous, proposal.quote, incoming.project)) {
         const candidateIds = tasks.filter((task) => hasTaskContext(task, proposal.quote, incoming.project)).slice(0, 8).map(({ id }) => id);
         questions.push(groundRespondent({
@@ -160,7 +248,8 @@ export function verifyReconciliation(
       delete proposal.priority;
       delete proposal.priorityReason;
     }
-    if (firstPersonWork.test(speech) && !/\b(?:ask|assign|delegate)\b/i.test(speech)) {
+    const readyStatement = proposal.status === "completed" && /\bis ready\b/i.test(proposal.quote);
+    if (!readyStatement && (firstPersonWork.test(speech) || (labelled && workUnderway.test(speech))) && !/\b(?:ask|assign|delegate)\b/i.test(speech)) {
       const speakerAnswer = clarifications.find(({ question }) => /\bwho (?:said|spoke|will|is responsible)\b/i.test(question))?.answer;
       if (labelled) {
         if (previous?.owner === labelled[1]) delete proposal.owner;
@@ -187,6 +276,7 @@ export function verifyReconciliation(
       }
     }
     if (namedApprover) proposal.decisionMaker = namedApprover;
+    if (workUnderway.test(speech) && proposal.status !== "blocked") proposal.status = "in_progress";
     if (proposal.decisionMaker && canonical(proposal.owner) === canonical(proposal.decisionMaker)
       && approvalDependency.test(proposal.quote)) {
       delete proposal.owner;

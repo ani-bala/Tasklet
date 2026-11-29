@@ -44,18 +44,18 @@ Assess confirmed business priority, potential business significance, need for le
 
 ## Standard demo
 
-Use this synthetic workspace with the example goal **Increase sales and improve customer satisfaction** and **Jordan** as the leader. **Explore the demo** starts the guided sequence. The judge reviews and confirms proposals from each source in order using clearly labelled, bundled demo results.
+Pay is the team leader in the guided demo. The board starts empty and uses bundled results from three conversations.
 
-| Input | Source and exact text | Expected outcome |
+| Day | Source | Expected outcome |
 |---|---|---|
-| Day 1 | Standup, Thursday, November 26, 2026. “Ravi will resolve the customer complaint by Friday.” | Create one high-priority **Resolve customer complaint** task owned by Ravi, due Friday, November 27. Show the standup quote. |
-| Day 2 | Slack, Friday, November 27, 2026. “Priya is taking over the customer complaint. The customer agreed to a Monday follow-up.” | Update the same task to Priya and Monday, November 30. Preserve the old values and both quotes. Undo restores Ravi and Friday with their supporting evidence. |
-| Day 3 | Sync notes, Saturday, November 28, 2026. “Follow up on the supplier issue. Jordan needs to decide who owns it.” | Flag a vague action and missing owner and date. Surface the ownership decision in **Needs Your Input**. The judge can supply an owner and confirm the fix. Clear resolved flags and preserve unresolved ones. |
+| Day 1 | Slack conversation, November 28, 2026 | Create Mary's high-priority holiday strategy, Jordan's unassessed ad copies, and Pay's approval due November 30. The approval appears in **Needs Input From You** and counts as one task. |
+| Day 2 | Weekly stand-up, November 29, 2026 | Change Jordan's existing ad-copy priority to Medium while keeping its ID, owner, status, and date. Add Jordan's Verizon report and Pay's launch event at High priority. |
+| Day 3 | Quick sync, November 30, 2026 | Add John's high-priority supplier follow-up due December 1. The final board has six unique outstanding tasks, four High, one Medium, one Unassessed, and the same approval request. |
 
 ## Final acceptance criteria
 
 - [ ] A signed-out judge can open the production URL on another device with the developer's Mac off, without installing anything or supplying an API key.
-- [ ] The judge can run all three demo submissions, see the same task change, inspect both sources, resolve a gap, and edit or undo a change.
+- [ ] The judge can run all three demo submissions, see the same task change, inspect both sources, resolve the approval request, and edit or undo a change.
 - [ ] Demo results are labelled as bundled results and work when live AI is unavailable. Live failures preserve the board and offer a retry or a way to open the demo.
 - [ ] Two fresh, non-demo inputs submitted to the hosted app use live AI. After review and confirmation, the newer custom conversation updates the same task ID with evidence from both sources. Test ownership, deadlines, priority, blocked, completed, and cancelled status, plus a genuinely new task. Verify unrelated tasks stay intact, rejected proposals make no changes, and repeated, older, and ambiguous inputs preserve confirmed decisions.
 - [ ] The summary counts match actual task data and update after an edit, resolution, completion, or undo. Completed and cancelled tasks no longer count as overdue.

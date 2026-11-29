@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { localCalendarDate, sourceTypes, updateInputSchema } from "../lib/update-input";
 import type { UpdateInput } from "../lib/update-input";
@@ -21,13 +21,21 @@ const contextFields = [
   { key: "project", label: "Project or initiative", placeholder: "e.g. Supplier review" },
 ] as const;
 
-type Review = { source: Source; output: ProposalResponse; baseline: Workspace };
+type Review = { source: Source; output: ProposalResponse; baseline: Workspace; withheld?: number };
 
-function ProposalList({ proposals, tasks }: { proposals: ProposalResponse["proposals"]; tasks: Workspace["tasks"] }) {
+function ProposalList({ proposals, tasks, confirmOne, busy }: {
+  proposals: ProposalResponse["proposals"];
+  tasks: Workspace["tasks"];
+  confirmOne?: (index: number) => void;
+  busy?: boolean;
+}) {
   return proposals.map((change, index) => {
     const existing = change.kind === "update" ? tasks.find(({ id }) => id === change.taskId) : undefined;
+    const title = existing?.title ?? change.title;
+    const action = change.kind === "create" ? "New task" : change.status === "completed" ? "Complete task"
+      : change.status === "cancelled" ? "Cancel task" : "Update task";
     return <div key={index} className="rounded-control bg-canvas p-4 text-sm">
-      <p className="font-semibold">{existing ? "Update" : "New task"} · {existing?.title ?? change.title}</p>
+      <p className="font-semibold">{action} · {title}</p>
       <dl className="mt-2 grid gap-1">
         {Object.entries(change).filter(([key]) => key in labels).map(([key, value]) => {
           const before = existing?.[key as keyof typeof existing];
@@ -35,6 +43,8 @@ function ProposalList({ proposals, tasks }: { proposals: ProposalResponse["propo
         })}
       </dl>
       <p className="mt-2 break-words text-muted">“{change.quote}”</p>
+      {change.supportingQuotes?.map((quote) => <p key={quote} className="mt-1 break-words text-muted">“{quote}”</p>)}
+      {confirmOne && <button type="button" disabled={busy} onClick={() => confirmOne(index)} aria-label={`Confirm ${title}`} className="tasklet-button mt-2 bg-surface">Confirm</button>}
     </div>;
   });
 }
@@ -47,29 +57,39 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
   const { workspace, loaded, saveWorkspace, storageMessage } = useWorkspace();
   const [proposal, setProposal] = useState<Review>();
   const [clarifications, setClarifications] = useState<{ question: string; answer: string }[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [pendingRequest, setPendingRequest] = useState<"conversation" | "answer">();
   const [saved, setSaved] = useState(false);
   const [acceptGoal, setAcceptGoal] = useState(false);
+  const [confirmedIndividually, setConfirmedIndividually] = useState(false);
   const [today, setToday] = useState("");
   const [type, setType] = useState<UpdateInput["type"]>("scheduled");
+  const [conversationName, setConversationName] = useState("");
   const [review, setReview] = useState<UpdateInput>();
   const [error, setError] = useState("");
   const [activeQuestion, setActiveQuestion] = useState<string>();
   const [answerReview, setAnswerReview] = useState<Review>();
   const [questionMessage, setQuestionMessage] = useState("");
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const requestPending = useRef(false);
+  const busy = Boolean(pendingRequest);
   const pending = workspace.pendingClarifications ?? [];
   const legacyQuestions = proposal?.output.questions.filter((question) => typeof question === "string") ?? [];
   const newQuestions = review && proposal ? proposal.output.questions.flatMap((question): SavedClarification[] =>
     typeof question === "string" ? [] : [{ ...question, source: proposal.source,
       type: review.type, team: review.team, id: JSON.stringify([proposal.source.id, question.quote]) }]) : [];
+  const hasReviewResults = proposal && (proposal.output.proposals.length || proposal.output.questions.length || proposal.output.goalSuggestion);
 
   useEffect(() => setToday(localCalendarDate(new Date())), []);
+  useEffect(() => {
+    if (review) reviewHeading.current?.focus();
+  }, [review]);
   useEffect(() => {
     if (activeQuestion) document.getElementById("active-question-title")?.focus();
   }, [activeQuestion]);
 
-  function prepareUpdate(event: FormEvent<HTMLFormElement>) {
+  function submitUpdate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!loaded || requestPending.current) return;
     const fields = new FormData(event.currentTarget);
     const result = updateInputSchema.safeParse(Object.fromEntries(fields));
     if (!result.success) {
@@ -78,16 +98,19 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
     }
     setError("");
     setSaved(false);
-    setReview(result.data);
+    setConfirmedIndividually(false);
     setProposal(undefined);
     setClarifications([]);
     setAcceptGoal(false);
+    if (liveEnabled) void processUpdate(result.data, []);
+    else setReview(result.data);
   }
 
   async function requestReview(input: UpdateInput, answers: typeof clarifications,
     deferred?: { item: SavedClarification; targetId: string }): Promise<Review | undefined> {
-    if (!loaded || busy) return;
-    setBusy(true);
+    if (!liveEnabled || !loaded || requestPending.current) return;
+    requestPending.current = true;
+    setPendingRequest(deferred ? "answer" : "conversation");
     const report = deferred ? setQuestionMessage : setError;
     report("");
     try {
@@ -120,18 +143,20 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
         report(typeof payload.error === "string" ? payload.error : "AI is unavailable. Your board is unchanged.");
         return;
       }
-      return { source: sourceSchema.parse(payload.source), output: responseSchema.parse(payload.output), baseline: workspace };
+      return { source: sourceSchema.parse(payload.source), output: responseSchema.parse(payload.output), baseline: workspace,
+        withheld: Number.isSafeInteger(payload.withheld) && payload.withheld > 0 ? payload.withheld : undefined };
     } catch {
       report("AI couldn’t finish this update. Your board is unchanged. Try again.");
     } finally {
-      setBusy(false);
+      requestPending.current = false;
+      setPendingRequest(undefined);
     }
   }
 
-  async function processUpdate(answers = clarifications) {
-    if (!review) return;
-    const result = await requestReview(review, answers);
+  async function processUpdate(input: UpdateInput, answers: typeof clarifications) {
+    const result = await requestReview(input, answers);
     if (!result) return;
+    setReview(input);
     setProposal(result);
     setClarifications(answers);
     setAcceptGoal(false);
@@ -139,22 +164,24 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
 
   function answerQuestions(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!proposal) return;
+    if (!review || !proposal) return;
     const values = new FormData(event.currentTarget);
     const answers = legacyQuestions.map((question, index) => ({ question, answer: String(values.get(String(index)) ?? "").trim() }));
     if (answers.some(({ answer }) => !answer)) {
       setError("Answer each question to continue.");
       return;
     }
-    void processUpdate([...clarifications, ...answers]);
+    void processUpdate(review, [...clarifications, ...answers]);
   }
 
-  function confirmProposal() {
+  function confirmProposal(index?: number) {
     if (!review || !proposal || busy) return;
     try {
       const { source, output } = proposal;
-      const next = confirmWorkspaceUpdate(workspace, proposal.baseline, source, review.notes, output, () => crypto.randomUUID());
-      if (acceptGoal && output.goalSuggestion) {
+      const selected = index === undefined ? output : { proposals: [output.proposals[index]], questions: output.questions };
+      const next = confirmWorkspaceUpdate(workspace, proposal.baseline, source, review.notes, selected,
+        () => crypto.randomUUID(), undefined, confirmedIndividually);
+      if (index === undefined && acceptGoal && output.goalSuggestion) {
         const stored = localStorage.getItem("tasklet.workspace-preferences");
         const current = preferencesSchema.safeParse(stored ? JSON.parse(stored) : undefined);
         if (!current.success) {
@@ -163,8 +190,13 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
         }
         localStorage.setItem("tasklet.workspace-preferences", JSON.stringify({ ...current.data, goal: output.goalSuggestion.goal }));
       }
-      if (output.proposals.length || newQuestions.length) saveWorkspace(rememberClarifications(next, newQuestions));
-      setSaved(true);
+      if (selected.proposals.length || newQuestions.length) saveWorkspace(rememberClarifications(next, newQuestions));
+      if (index === undefined || (output.proposals.length === 1 && !output.goalSuggestion)) {
+        setSaved(true);
+      } else {
+        setConfirmedIndividually(true);
+        setProposal({ ...proposal, output: { ...output, proposals: output.proposals.filter((_, position) => position !== index) } });
+      }
       setError("");
     } catch {
       setError("Tasklet couldn’t save those changes. Check your board and review the note again.");
@@ -237,59 +269,67 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
       </header>
       <main className="mx-auto max-w-3xl px-5 pt-10 pb-14 sm:px-8 sm:pt-14">
         <h1 className="text-[32px] leading-tight font-semibold tracking-tight sm:text-[42px]">Add updates</h1>
-        <p className="mt-3 text-base leading-relaxed text-muted sm:text-lg">Paste a conversation to find new tasks or update work already on your board.</p>
+        <p className="mt-3 text-base leading-relaxed text-muted sm:text-lg">Paste a conversation to create new tasks or update existing tasks on your board.</p>
         {!liveEnabled && <p className="mt-3 text-sm text-muted">Live AI is unavailable here. <Link href="/?start=demo" className="font-medium text-action underline">Explore the demo</Link> to see how proposals work.</p>}
 
-        <form method="post" hidden={Boolean(review)} onSubmit={prepareUpdate} className="tasklet-surface mt-6 space-y-5 p-5 sm:p-7">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1.5 text-sm font-medium">Source type
-              <select name="type" className="tasklet-field w-full" value={type} onChange={(event) => setType(event.currentTarget.value as UpdateInput["type"])}>
-                {Object.entries(sourceTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
+        <form method="post" hidden={Boolean(review)} onSubmit={submitUpdate} className="tasklet-surface mt-6 p-5 sm:p-7">
+          <fieldset disabled={busy} className="min-w-0 space-y-5">
+            <label className="grid gap-1.5 text-sm font-medium">Notes or message text
+              <textarea name="notes" className="tasklet-field min-h-40 w-full resize-y py-3" required maxLength={12_000} placeholder="Paste meeting notes, a chat thread, or an email…" />
             </label>
-            <label className="grid gap-1.5 text-sm font-medium">Conversation date
-              <input name="date" className="tasklet-field w-full" type="date" key={today} defaultValue={today} required />
-            </label>
-          </div>
-          <label className="grid gap-1.5 text-sm font-medium">
-            <span>{type === "recurring" ? "Meeting series name" : "Conversation name"}{type !== "recurring" && <span className="ml-2 font-normal text-muted">Optional</span>}</span>
-            <input name="name" className="tasklet-field w-full" maxLength={120} required={type === "recurring"} placeholder="e.g. Weekly operations sync" />
-          </label>
-          <details className="border-y border-divider py-2">
-            <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium text-action">Add team, project, or deadline <span className="font-normal text-muted">· Optional</span></summary>
-            <div className="grid gap-4 pt-2 pb-3 sm:grid-cols-2">
-              {contextFields.map(({ key, label, placeholder }) => (
-                <label key={key} className="grid gap-1.5 text-sm font-medium">{label}
-                  <input name={key} className="tasklet-field w-full" maxLength={120} placeholder={placeholder} />
-                </label>
-              ))}
-              <label className="grid gap-1.5 text-sm font-medium">Target deadline
-                <input name="targetDeadline" type="date" className="tasklet-field w-full" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="grid gap-1.5 text-sm font-medium">Source type
+                <select name="type" className="tasklet-field w-full" value={type} onChange={(event) => setType(event.currentTarget.value as UpdateInput["type"])}>
+                  {Object.entries(sourceTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">Conversation date
+                <input name="date" className="tasklet-field w-full" type="date" key={today} defaultValue={today} required />
               </label>
             </div>
-          </details>
-          <label className="grid gap-1.5 text-sm font-medium">Notes or message text
-            <textarea name="notes" className="tasklet-field min-h-36 w-full resize-y py-3" required maxLength={12_000} placeholder="Paste meeting notes, a chat thread, or an email…" />
-          </label>
-          <p className="text-sm leading-relaxed text-muted">Use sample or redacted notes. Live review sends this note and relevant board context to the AI provider.</p>
-          {error && <p role="alert" className="text-sm font-medium text-alert">{error}</p>}
-          <button type="submit" disabled={!loaded || !today} className="tasklet-button tasklet-button-primary">Preview notes</button>
+            {type === "recurring" && <label className="grid gap-1.5 text-sm font-medium">Meeting series name
+              <input name="name" value={conversationName} onChange={(event) => setConversationName(event.currentTarget.value)} className="tasklet-field w-full" maxLength={120} required placeholder="e.g. Weekly operations sync" />
+            </label>}
+            <details className="border-y border-divider py-2">
+              <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium text-action">Add more context <span className="font-normal text-muted">· Optional</span></summary>
+              <div className="grid gap-4 pt-2 pb-3 sm:grid-cols-2">
+                {type !== "recurring" && <label className="grid gap-1.5 text-sm font-medium">Conversation name
+                  <input name="name" value={conversationName} onChange={(event) => setConversationName(event.currentTarget.value)} className="tasklet-field w-full" maxLength={120} placeholder="e.g. Weekly operations sync" />
+                </label>}
+                {contextFields.map(({ key, label, placeholder }) => (
+                  <label key={key} className="grid gap-1.5 text-sm font-medium">{label}
+                    <input name={key} className="tasklet-field w-full" maxLength={120} placeholder={placeholder} />
+                  </label>
+                ))}
+                <label className="grid gap-1.5 text-sm font-medium">Target deadline
+                  <input name="targetDeadline" type="date" className="tasklet-field w-full" />
+                </label>
+              </div>
+            </details>
+            <p className="text-sm leading-relaxed text-muted">Use sample or redacted notes. Live review sends this note and relevant board context to the AI provider.</p>
+            {error && <p role="alert" className="text-sm font-medium text-alert">{error}</p>}
+            <button type="submit" disabled={busy || !loaded || !today} className="tasklet-button tasklet-button-primary">{liveEnabled ? "Review suggested changes" : "Preview notes"}</button>
+          </fieldset>
+          {pendingRequest === "conversation" && <p role="status" className="mt-2 text-sm text-muted">Reviewing your conversation…</p>}
         </form>
 
         {review && !saved && (
           <section aria-labelledby="update-review-title" className="tasklet-surface mt-6 p-5 sm:p-7">
-            <h2 id="update-review-title" tabIndex={-1} ref={(heading) => { heading?.focus(); }} className="text-xl font-semibold tracking-tight">Conversation preview</h2>
-            <dl className="mt-4 grid grid-cols-2 gap-4 text-sm">
-              {[
-                ["Source", sourceTypes[review.type]], ["Conversation date", review.date], ["Conversation name", review.name],
-                ["Team", review.team], ["Project or initiative", review.project], ["Target deadline", review.targetDeadline],
-              ].filter(([, value]) => value).map(([label, value]) => (
-                <div key={label} className="min-w-0"><dt className="text-muted">{label}</dt><dd className="mt-0.5 break-words font-medium">{value}</dd></div>
-              ))}
-            </dl>
-            <blockquote className="mt-4 max-h-64 overflow-auto rounded-control bg-canvas p-4 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">{review.notes}</blockquote>
+            <h2 id="update-review-title" tabIndex={-1} ref={reviewHeading} className="text-xl font-semibold tracking-tight">{proposal ? "Review suggested changes" : "Conversation preview"}</h2>
+            <details open={!proposal} className="mt-3">
+              <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium text-action">Conversation details</summary>
+              <dl className="mt-4 grid grid-cols-2 gap-4 text-sm">
+                {[
+                  ["Source", sourceTypes[review.type]], ["Conversation date", review.date], ["Conversation name", review.name],
+                  ["Team", review.team], ["Project or initiative", review.project], ["Target deadline", review.targetDeadline],
+                ].filter(([, value]) => value).map(([label, value]) => (
+                  <div key={label} className="min-w-0"><dt className="text-muted">{label}</dt><dd className="mt-0.5 break-words font-medium">{value}</dd></div>
+                ))}
+              </dl>
+              <blockquote className="mt-4 max-h-64 overflow-auto rounded-control bg-canvas p-4 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">{review.notes}</blockquote>
+            </details>
             {error && <p role="alert" className="mt-3 text-sm text-alert">{error}</p>}
-            {busy && <p role="status" className="mt-3 text-sm text-muted">Reviewing your note…</p>}
+            {pendingRequest === "conversation" && <p role="status" className="mt-3 text-sm text-muted">Reviewing your conversation…</p>}
             {legacyQuestions.length ? (
               <form key={JSON.stringify(legacyQuestions)} onSubmit={answerQuestions} className="mt-4 grid gap-3">
                 <h3 className="font-semibold">One more detail</h3>
@@ -302,16 +342,16 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
               </form>
             ) : proposal && (
               <div className="mt-4 grid gap-4">
-                <h3 className="font-semibold">Proposed changes</h3>
+                {!!proposal.withheld && <p role="status" className="text-sm text-muted">Some details couldn’t be verified. Review the supported changes below.</p>}
                 {!proposal.output.proposals.length && <p className="text-sm text-muted">{newQuestions.length ? "Some details still need an answer." : "No task changes found."}</p>}
-                <ProposalList proposals={proposal.output.proposals} tasks={workspace.tasks} />
+                <ProposalList proposals={proposal.output.proposals} tasks={workspace.tasks} confirmOne={proposal.output.proposals.length > 1 ? confirmProposal : undefined} busy={busy} />
                 {proposal.output.goalSuggestion && (
                   <label className="flex min-h-11 items-start gap-3 text-sm">
                     <input type="checkbox" className="mt-1 size-4" checked={acceptGoal} onChange={(event) => setAcceptGoal(event.currentTarget.checked)} />
                     <span>Use this suggested goal: <strong>{proposal.output.goalSuggestion.goal}</strong><br />“{proposal.output.goalSuggestion.quote}”</span>
                   </label>
                 )}
-                {(proposal.output.proposals.length > 0 || acceptGoal) && <button type="button" disabled={busy} onClick={confirmProposal} className="tasklet-button tasklet-button-primary justify-self-start">{newQuestions.length ? "Confirm clear changes" : "Confirm changes"}</button>}
+                {(proposal.output.proposals.length > 0 || acceptGoal) && <button type="button" disabled={busy} onClick={() => confirmProposal()} className="tasklet-button tasklet-button-primary justify-self-start">{newQuestions.length ? "Confirm clear changes" : proposal.output.proposals.length > 1 ? "Confirm all changes" : "Confirm changes"}</button>}
               </div>
             )}
             {newQuestions.filter((item) => !pending.some(({ id }) => id === item.id)).map((item) => (
@@ -328,8 +368,7 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
               </div>
             ))}
             <div className="mt-3 flex flex-wrap gap-2">
-              {liveEnabled && !proposal && <button type="button" disabled={busy || !loaded} onClick={() => void processUpdate()} className="tasklet-button tasklet-button-primary">Find tasks with AI</button>}
-              <button type="button" disabled={busy} className="tasklet-button" onClick={() => { setReview(undefined); setProposal(undefined); setError(""); }}>{proposal ? "Dismiss changes" : "Edit notes"}</button>
+              <button type="button" disabled={busy} className="tasklet-button" onClick={() => { setReview(undefined); setProposal(undefined); setError(""); }}>{hasReviewResults ? "Dismiss changes" : "Edit notes"}</button>
               <Link href="/" className="tasklet-button">Back to board</Link>
             </div>
           </section>

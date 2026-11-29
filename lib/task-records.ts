@@ -71,6 +71,7 @@ const createProposal = taskFields.partial().extend({
   kind: z.literal("create"),
   title: text,
   quote,
+  supportingQuotes: z.array(quote).max(7).optional(),
 });
 
 const updateFields = taskFields.partial();
@@ -78,6 +79,7 @@ const updateProposal = updateFields.extend({
   kind: z.literal("update"),
   taskId: text,
   quote,
+  supportingQuotes: z.array(quote).max(7).optional(),
 });
 
 export const responseSchema = z.strictObject({
@@ -183,7 +185,7 @@ export function validateProposals(
       context.addIssue({ code: "custom", path: ["goalSuggestion", "quote"], message: "The goal quote must appear verbatim in the submitted source." });
     }
     for (const [index, proposal] of proposals.entries()) {
-      if (!sourceText.includes(proposal.quote)) {
+      if (![proposal.quote, ...proposal.supportingQuotes ?? []].every((excerpt) => sourceText.includes(excerpt))) {
         context.addIssue({
           code: "custom",
           path: ["proposals", index, "quote"],
@@ -192,7 +194,7 @@ export function validateProposals(
       }
 
       if (proposal.kind === "update") {
-        const { kind: _kind, taskId, quote: _quote, ...changes } = proposal;
+        const { kind: _kind, taskId, quote: _quote, supportingQuotes: _support, ...changes } = proposal;
 
         if (targets.has(taskId)) {
           context.addIssue({ code: "custom", path: ["proposals", index, "taskId"], message: "Propose at most one update per task." });
@@ -224,6 +226,7 @@ export function applyConfirmedProposals(
   sourceText: string,
   response: unknown,
   newTaskId: () => string,
+  continuingSource = false,
 ): Task[] {
   const validated = validateProposals(response, tasks, sourceText);
   if (!validated.success) {
@@ -236,29 +239,32 @@ export function applyConfirmedProposals(
     (proposal.kind === "update" && question.candidateIds.includes(proposal.taskId))))) {
     throw new Error("Answer the clarification questions before applying changes.");
   }
-  if (tasks.some((task) => task.evidence.some((entry) => entry.sourceId === source.id))) {
+  if (tasks.some((task) => task.evidence.some((entry) => entry.sourceId === source.id) &&
+    (!continuingSource || proposals.some((proposal) =>
+      proposal.kind === "update" ? proposal.taskId === task.id
+        : sameTaskTitle(task.title, proposal.title) && (!proposal.project || !task.project || task.project.toLowerCase() === proposal.project.toLowerCase()))))) {
     throw new Error("This source has already been applied.");
   }
 
   const nextTasks = [...tasks];
   for (const proposal of proposals) {
-    const entry = { sourceId: source.id, quote: proposal.quote };
+    const entries = [proposal.quote, ...proposal.supportingQuotes ?? []].map((quote) => ({ sourceId: source.id, quote }));
     if (proposal.kind === "create") {
-      const { kind: _kind, quote: _quote, ...fields } = proposal;
+      const { kind: _kind, quote: _quote, supportingQuotes: _support, ...fields } = proposal;
       const id = newTaskId();
       if (nextTasks.some((task) => task.id === id)) {
         throw new Error("New tasks must have a unique ID.");
       }
-      nextTasks.push(taskSchema.parse({ status: "open", ...fields, id, evidence: [entry] }));
+      nextTasks.push(taskSchema.parse({ status: "open", ...fields, id, evidence: entries }));
     } else {
-      const { kind: _kind, taskId, quote: _quote, ...changes } = proposal;
+      const { kind: _kind, taskId, quote: _quote, supportingQuotes: _support, ...changes } = proposal;
       const index = nextTasks.findIndex((task) => task.id === taskId);
       const { id, latestChange: _latestChange, ...before } = nextTasks[index];
       if (before.priorityOverridden) {
         delete changes.priority;
         delete changes.priorityReason;
       }
-      const after = { ...before, ...changes, evidence: [...before.evidence, entry] };
+      const after = { ...before, ...changes, evidence: [...before.evidence, ...entries] };
       if (changes.status && changes.status !== "blocked") delete after.waitingOnLeader;
       nextTasks[index] = taskSchema.parse({ ...after, id, latestChange: { before, after } });
     }
@@ -269,7 +275,7 @@ export function applyConfirmedProposals(
 
 export function confirmWorkspaceUpdate(
   workspace: Workspace, baseline: Workspace, source: Source, notes: string, output: ProposalResponse,
-  newTaskId: () => string, answered?: SavedClarification,
+  newTaskId: () => string, answered?: SavedClarification, continuingSource = false,
 ): Workspace {
   if (answered && !workspace.pendingClarifications?.some(({ id }) => id === answered.id)) {
     throw new Error("This question is no longer pending.");
@@ -286,7 +292,7 @@ export function confirmWorkspaceUpdate(
       throw new Error("A matching task is already on your board.");
     }
   }
-  const tasks = applyConfirmedProposals(workspace.tasks, source, notes, output, newTaskId);
+  const tasks = applyConfirmedProposals(workspace.tasks, source, notes, output, newTaskId, continuingSource);
   const resolved = { ...workspace.resolved };
   for (const change of output.proposals) {
     if (change.kind === "update" && change.needsInputReason &&
