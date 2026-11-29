@@ -11,7 +11,7 @@ import { preferencesSchema } from "../lib/workspace-preferences";
 import { useWorkspace } from "./workspace-provider";
 
 const labels: Record<string, string> = {
-  title: "Title", owner: "Owner", dueDate: "Deadline", project: "Project",
+  title: "Title", owner: "Owner", dueDate: "Deadline", reviewDueDate: "Review due", project: "Project",
   statedTimeline: "Stated timing", reviewReason: "Review Recommended", priority: "Priority", priorityReason: "Why this priority", status: "Status",
   decisionMaker: "Decision-maker", waitingOnLeader: "Blocked pending your input", needsInputReason: "Needs Your Input", needsInputFor: "Input needed", needsClarification: "Needs clarification",
 };
@@ -136,7 +136,7 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
           })),
           sources, preferences, clarifications: answers, deferred,
         }),
-        signal: AbortSignal.timeout(25_000),
+        signal: AbortSignal.timeout(45_000),
       });
       const payload = await response.json();
       if (!response.ok) {
@@ -298,7 +298,7 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
               </div>
             </details>
             <p className="text-sm leading-relaxed text-muted">Use sample or redacted notes. Live review sends this note and relevant board context to the AI provider.</p>
-            {error && <p role="alert" className="text-sm font-medium text-alert">{error}</p>}
+            {error && <p role="alert" className="text-sm font-medium text-alert">{error}{liveEnabled && error.includes("Your board is unchanged") && <> <Link href="/demo" className="font-medium text-action underline">Explore the demo</Link></>}</p>}
             <button type="submit" disabled={busy || !loaded || !today} className="tasklet-button tasklet-button-primary">{liveEnabled ? "Confirm to create/update tasks" : "Preview notes"}</button>
           </fieldset>
           {pendingRequest === "conversation" && <p role="status" className="mt-2 text-sm text-muted">Reviewing your conversation…</p>}

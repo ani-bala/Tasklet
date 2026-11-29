@@ -23,7 +23,7 @@ export const sourceResponseFormat = row(["proposals", "questions"], {
   proposals: { type: "array", maxItems: modelRowLimit, items: row(["kind", "passageIds"], {
     kind: { enum: ["create", "update"] }, taskId: textField, title: textField,
     passageIds: idsField, datePassageId: { type: "integer" },
-    owner: textField, project: textField, dueDate: textField,
+    owner: textField, project: textField, dueDate: textField, reviewDueDate: textField, reviewDatePassageId: { type: "integer" },
     status: { enum: ["open", "in_progress", "blocked", "completed", "cancelled"] },
     priority: { enum: ["high", "medium", "low"] }, priorityReason: textField,
     decisionMaker: textField, needsInputReason: textField, statedTimeline: textField, reviewReason: textField,
@@ -117,7 +117,7 @@ export function reviewReferencedOutput(raw: unknown, context: {
 
   const candidates: ProposalResponse["proposals"] = proposalRows.flatMap((item) => {
     if (!item) return reject();
-    const { passageIds, datePassageId, ...fields } = item;
+    const { passageIds, datePassageId, reviewDatePassageId, ...fields } = item;
     const evidence = quotes(passageIds);
     if (!evidence || Object.keys(item).some((field) => !proposalKeys.has(field))) return reject();
     const [primary, ...support] = evidence;
@@ -127,6 +127,17 @@ export function reviewReferencedOutput(raw: unknown, context: {
 
     for (const [field, value] of Object.entries(fields)) {
       if (typeof value === "string" && !value.trim() && field !== "title" && field !== "taskId") delete fields[field];
+    }
+    const decisionMaker = fields.decisionMaker ?? current?.decisionMaker;
+    const reviewPassage = typeof reviewDatePassageId === "number" ? byPassage.get(reviewDatePassageId) : undefined;
+    const reviewDate = calendarDate.safeParse(fields.reviewDueDate);
+    const reviewEvidence = reviewPassage && Array.isArray(passageIds) && passageIds.includes(reviewPassage.id) &&
+      typeof decisionMaker === "string" && key(reviewPassage.speaker) === key(decisionMaker) &&
+      reviewDate.success && calendarDatesIn(reviewPassage.text, incoming.date).includes(reviewDate.data)
+      ? reviewPassage.text : undefined;
+    if (fields.reviewDueDate !== undefined && !reviewEvidence) {
+      delete fields.reviewDueDate;
+      withheld++;
     }
     if (fields.kind === "create" && fields.dueDate === undefined && typeof fields.owner === "string" && Array.isArray(passageIds)) {
       const owner = key(fields.owner);
@@ -140,7 +151,8 @@ export function reviewReferencedOutput(raw: unknown, context: {
     if (fields.dueDate !== undefined) {
       const date = calendarDate.safeParse(fields.dueDate);
       const cited = resolve(datePassageId);
-      const dateEvidence = datePassageId === undefined ? evidence : cited && evidence.includes(cited) ? [cited] : [];
+      const dateEvidence = (datePassageId === undefined ? evidence : cited && evidence.includes(cited) ? [cited] : [])
+        .filter((excerpt) => excerpt !== reviewEvidence);
       const answerText = selectedTaskId !== undefined ? context.answers?.map(({ answer }) => answer).join("\n") ?? "" : "";
       const supportedDates = calendarDatesIn([...dateEvidence, answerText].join("\n"), incoming.date);
       if (!date.success || !dateEvidence.length || !supportedDates.includes(date.data)) {
@@ -161,8 +173,8 @@ export function reviewReferencedOutput(raw: unknown, context: {
       if (current?.reviewRecommended) fields.reviewRecommended = false;
       delete fields.needsInputReason;
     }
-    const isLeader = leader && typeof fields.decisionMaker === "string" &&
-      [key(leader.name), key(leader.role)].includes(key(fields.decisionMaker));
+    const isLeader = leader && typeof decisionMaker === "string" &&
+      [key(leader.name), key(leader.role)].includes(key(decisionMaker));
     if (fields.needsInputReason && isLeader && (fields.status ?? current?.status) === "blocked") fields.waitingOnLeader = true;
     else if (fields.needsInputReason && !isLeader) delete fields.needsInputReason;
     if (fields.kind === "create" && incoming.project) fields.project ??= incoming.project;

@@ -389,7 +389,7 @@ export function PriorityBoard({ date, initialAction, view = "workspace" }: {
                   <button type="button" onClick={(event) => openTask(task, event.currentTarget)} className="tasklet-row flex min-h-11 w-full items-center justify-between gap-3 bg-canvas px-4 py-3 text-left hover:bg-selected">
                     <span className="min-w-0">
                       <span className="block break-words text-sm font-semibold text-ink">{task.title}</span>
-                      <span className="mt-0.5 block break-words text-sm leading-relaxed text-muted">{task.needsInputReason ?? task.reviewReason}{demo && task.dueDate && ` · Due ${shortDate.format(new Date(task.dueDate))}`}</span>
+                      <span className="mt-0.5 block break-words text-sm leading-relaxed text-muted">{task.needsInputReason ?? task.reviewReason}{task.reviewDueDate && task.needsInputReason && ` · Review due ${shortDate.format(new Date(task.reviewDueDate))}`}{demo && task.dueDate && ` · Due ${shortDate.format(new Date(task.dueDate))}`}</span>
                       {needsReview(task) && <span className="mt-1 block text-sm font-medium text-task-review">Review Recommended</span>}
                     </span>
                     <span aria-hidden="true" className="tasklet-chevron" />
@@ -565,7 +565,7 @@ export function PriorityBoard({ date, initialAction, view = "workspace" }: {
             {selected.needsInputReason && (
               <section className="mt-7">
                 <h3 className="font-semibold">{resolved[selected.id] ? "Input resolved" : demo ? "Needs Input From You" : "Needs Your Input"}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted">{selected.needsInputReason}</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted">{selected.needsInputReason}{selected.reviewDueDate && ` · Review due ${shortDate.format(new Date(selected.reviewDueDate))}`}</p>
                 {selected.needsInputFor !== "owner" && <button type="button" onClick={() => {
                   const next = { ...resolved, [selected.id]: !resolved[selected.id] };
                   if (demo) setDemoResolved(next);

@@ -13,6 +13,7 @@ const taskFields = z.strictObject({
   decisionMaker: text.optional(),
   waitingOnLeader: z.boolean().optional(),
   dueDate: date.optional(),
+  reviewDueDate: date.optional(),
   priority: z.enum(["high", "medium", "low"]).optional(),
   priorityReason: text.optional(),
   potentialSignificance: z.boolean().optional(),
