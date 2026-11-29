@@ -53,3 +53,9 @@ export function applyDemoSubmission(tasks: readonly Task[], submission: DemoSubm
     return id;
   });
 }
+
+export function applyDemoSubmissions(tasks: readonly Task[], submissions = demoSubmissions) {
+  let nextTasks = [...tasks];
+  for (const submission of submissions) nextTasks = applyDemoSubmission(nextTasks, submission);
+  return nextTasks;
+}

@@ -43,7 +43,7 @@ Reserve the task-level **Waiting on You** label for work explicitly blocked on t
 Use a compact light-blue welcome panel above the **Sample workspace**. Lead with **Know what matters. Know where you're needed.** and explain what the app does. Let both actions wrap on narrow screens.
 
 - Lead with **Explore the demo** and give **Create your workspace** secondary emphasis. Ask only for a name to get started in a personal workspace, make further questions optional, and reuse saved preferences.
-- In the demo, show the current action and guidance for each step. Confirm the two simulated conversations, then direct visitors to the existing task editor for the priority exercise. Offer workspace creation or replay at completion. Keep sample, demo, and personal views visually labelled.
+- In the demo, show both conversations and bundled proposals together with one **Confirm** action. Enable **Go to Business Priorities** after confirmation and take visitors to the High Priority section for the existing editing exercise. Offer workspace creation or replay at completion. Keep sample, demo, and personal views visually labelled.
 - Clearly label the bundled demo and the **Preview notes** action when live AI is unavailable. Explain **Unassessed** beside its heading. Use the existing surfaces and typography for the optional About page.
 - Keep **Your workspace** and **About** as the two top navigation links on every page. On the personal board, show one primary **Add updates** action with **Explore the demo** and **Edit preferences** as quieter actions. Each opens a dedicated page, with **Your workspace** in the header as the way back. Let actions wrap on smaller screens and keep onboarding in the existing Create your workspace flow.
 

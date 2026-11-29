@@ -44,18 +44,17 @@ Assess confirmed business priority, potential business significance, need for le
 
 ## Standard demo
 
-Pay is the team leader in the guided demo. The demo starts empty and shows one step at a time. Both conversations use bundled results.
+Pay is the team leader in the guided demo. The demo starts with an empty board and shows both conversations with bundled proposals for one confirmation.
 
 | Step | Activity | Expected outcome |
 |---|---|---|
-| 1 | Review a simulated Slack conversation dated November 28, 2026 | Confirm three tasks: Mary’s High-priority holiday strategy, Jordan’s Unassessed ad copy, and Pay’s approval due November 30. The approval shown in **Needs Input From You** is one of the three tasks. |
-| 2 | Review a simulated quick sync dated November 30, 2026 | Add John’s High-priority supplier follow-up due December 1. Four unique tasks remain on the board, including the unchanged approval. |
-| 3 | Edit Mary’s strategy using the existing task drawer | Change the priority from High to Low. The same four tasks remain. Replay returns to an empty demo board and preserves the visitor’s personal workspace. |
+| 1 | Review and confirm the bundled Slack conversation (November 28, 2026) and quick sync (November 30, 2026) together | Add four tasks: Mary’s High-priority strategy, Jordan’s Unassessed ad copy, Pay’s approval due November 30, and John’s High-priority supplier follow-up due December 1. Pay’s approval also appears in **Needs Input From You**. |
+| 2 | Go to Business Priorities and edit Mary’s strategy using the existing task drawer | Change the priority from High to Low. The same four tasks remain. Replay returns to an empty demo board and preserves the visitor’s personal workspace. |
 
 ## Final acceptance criteria
 
 - [ ] A signed-out judge can open the production URL on another device with the developer's Mac off, without installing anything or supplying an API key.
-- [ ] The judge can confirm both demo submissions, inspect source evidence, change the strategy priority with the task editor, undo the change, and replay without changing their personal workspace.
+- [ ] The judge can confirm both demo conversations together, inspect source evidence, change the strategy priority with the task editor, undo the change, and replay without changing their personal workspace.
 - [ ] Demo results are labelled as bundled results and work when live AI is unavailable. Live failures preserve the board and offer a retry or a way to open the demo.
 - [ ] Two fresh, non-demo inputs submitted to the hosted app use live AI. After review and confirmation, the newer custom conversation updates the same task ID with evidence from both sources. Test ownership, deadlines, priority, blocked, completed, and cancelled status, plus a genuinely new task. Verify unrelated tasks stay intact, rejected proposals make no changes, and repeated, older, and ambiguous inputs preserve confirmed decisions.
 - [ ] The summary counts match actual task data and update after an edit, resolution, completion, or undo. Completed and cancelled tasks no longer count as overdue.
@@ -65,5 +64,5 @@ Pay is the team leader in the guided demo. The demo starts empty and shows one s
 - [ ] Run the project and meeting context cases in [PLAN.md](PLAN.md). Same-title tasks in different projects stay distinct, and ambiguous references leave the board unchanged until clarified and confirmed.
 - [ ] Name is the only required onboarding answer. Optional context and the goal can be skipped or edited locally. With no user-supplied goal, no goal appears. A saved goal can change only through explicit visitor approval or editing.
 - [ ] A high-priority task and a medium-priority task can both be waiting on the visitor without being blocked. Resolving a request removes it from Needs Your Input and updates the summary while leaving the task and its status intact.
-- [ ] A first-time visitor can navigate every core workflow independently on desktop and mobile. The next action is clear at each stage, including the transitions between demo days. Brief, conversational feedback explains what changed and why. The greeting summary makes priorities, decisions, and blockers understandable within five seconds without scanning the board.
+- [ ] A first-time visitor can navigate every core workflow independently on desktop and mobile. The next action is clear at each stage, including the transition from confirming the demo conversations to editing a task priority. Brief, conversational feedback explains what changed and why. The greeting summary makes priorities, decisions, and blockers understandable within five seconds without scanning the board.
 - [ ] In unassisted testing before submission, a new visitor can explain Tasklet’s purpose, inspect the sample board, and complete the demo. They can then choose **Create your workspace**, reuse saved onboarding answers, submit notes from their personal workspace, review and confirm a new task, and use a later conversation to update it in place. They can reject an incorrect match, explain how the board was personalized, and find their saved workspace after reload.
