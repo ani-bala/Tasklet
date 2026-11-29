@@ -299,7 +299,7 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
             </details>
             <p className="text-sm leading-relaxed text-muted">Use sample or redacted notes. Live review sends this note and relevant board context to the AI provider.</p>
             {error && <p role="alert" className="text-sm font-medium text-alert">{error}</p>}
-            <button type="submit" disabled={busy || !loaded || !today} className="tasklet-button tasklet-button-primary">{liveEnabled ? "Review suggested changes" : "Preview notes"}</button>
+            <button type="submit" disabled={busy || !loaded || !today} className="tasklet-button tasklet-button-primary">{liveEnabled ? "Confirm to create/update tasks" : "Preview notes"}</button>
           </fieldset>
           {pendingRequest === "conversation" && <p role="status" className="mt-2 text-sm text-muted">Reviewing your conversation…</p>}
         </form>

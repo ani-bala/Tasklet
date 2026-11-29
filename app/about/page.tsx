@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 export const metadata: Metadata = { title: "About Tasklet" };
 
 const gettingStarted = [
   ["Create your workspace", "Start with your name. Share your role, responsibilities and business goals for more relevant suggestions."],
-  ["Add your conversations", "Use Add Updates to provide meeting notes, quick sync conversations or chat messages."],
-  ["Review the suggestions", "Confirm what looks right, correct anything that doesn't and answer or save questions for later."],
-  ["Focus on what matters", "Visit your dashboard to see your business priorities and where your attention is needed."],
-  ["Keep your board current", "Add new conversations as plans, responsibilities and priorities change."],
+  ["Add Updates", "Use Add Updates to provide meeting notes, transcripts, quick sync conversations, or chat messages, and confirm."],
+  ["Focus on what matters", "Visit your dashboard to see the tasks AI has created from the notes, transcripts, and conversations you've provided."],
 ] as const;
 
 const capabilities = [
@@ -30,12 +29,15 @@ const priorities = [
   ["Unassessed", "More information is needed to determine its importance.", "bg-priority-unassessed-panel"],
 ] as const;
 
-function AboutActions({ centered = false }: { centered?: boolean }) {
+function AboutSection({ title, children, highlighted = false }: { title: string; children: ReactNode; highlighted?: boolean }) {
   return (
-    <div className={`mt-5 flex flex-wrap gap-2 ${centered ? "justify-center" : ""}`}>
-      <Link href="/?start=workspace" className="tasklet-button tasklet-button-primary">Create your workspace</Link>
-      <Link href="/demo" className="tasklet-button bg-surface">Explore the demo</Link>
-    </div>
+    <details className={`tasklet-surface group ${highlighted ? "bg-selected" : ""}`}>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-panel p-5 text-xl font-semibold tracking-tight group-open:pb-0 sm:p-7 sm:group-open:pb-0 [&::-webkit-details-marker]:hidden">
+        <h2>{title}</h2>
+        <span aria-hidden="true" className="mr-1 size-2 shrink-0 rotate-45 border-r border-b border-muted group-open:rotate-225" />
+      </summary>
+      <div className="flow-root px-5 pb-5 sm:px-7 sm:pb-7">{children}</div>
+    </details>
   );
 }
 
@@ -51,11 +53,9 @@ export default function About() {
             <p>As a leader, you juggle meetings, conversations and messages every day. Keeping track of every task, deadline and decision can be overwhelming.</p>
             <p>Tasklet brings these conversations together into one simple priority board, helping you focus on what matters to you, what impacts your business and where you&apos;re needed most.</p>
           </div>
-          <AboutActions />
         </div>
 
-        <section aria-labelledby="getting-started" className="tasklet-surface p-5 sm:p-7">
-          <h2 id="getting-started" className="text-xl font-semibold tracking-tight">Getting started</h2>
+        <AboutSection title="Getting Started">
           <ol className="mt-3 list-decimal space-y-3 pl-6 marker:font-semibold marker:text-action">
             {gettingStarted.map(([title, description]) => (
               <li key={title} className="pl-1">
@@ -64,11 +64,10 @@ export default function About() {
               </li>
             ))}
           </ol>
-          <p className="mt-4 italic text-muted">Want to see how it works first? <Link href="/demo" className="font-medium text-action underline underline-offset-2">Explore the guided demo.</Link></p>
-        </section>
+          <p className="mt-4 italic text-muted">Want to see how it works first? <Link href="/demo" className="inline-block font-medium text-action underline underline-offset-2">Explore the guided demo.</Link></p>
+        </AboutSection>
 
-        <section aria-labelledby="capabilities" className="tasklet-surface p-5 sm:p-7">
-          <h2 id="capabilities" className="text-xl font-semibold tracking-tight">What Tasklet can do for you</h2>
+        <AboutSection title="What Tasklet Can Do for You">
           <div className="mt-4 grid gap-x-8 gap-y-4 md:grid-cols-2">
             {capabilities.map(([title, description]) => (
               <div key={title}>
@@ -77,10 +76,9 @@ export default function About() {
               </div>
             ))}
           </div>
-        </section>
+        </AboutSection>
 
-        <section aria-labelledby="dashboard" className="tasklet-surface p-5 sm:p-7">
-          <h2 id="dashboard" className="text-xl font-semibold tracking-tight">Understanding your dashboard</h2>
+        <AboutSection title="Understanding Your Dashboard">
           <div className="mt-4 space-y-4">
             <div>
               <h3 className="font-semibold">Needs Your Input</h3>
@@ -110,31 +108,18 @@ export default function About() {
             <p className="leading-relaxed text-muted">An important business task does not always require your personal involvement. A simple decision from you, however, could help your team move forward.</p>
             <p className="leading-relaxed text-muted">Tasklet helps you understand the difference.</p>
           </div>
-        </section>
+        </AboutSection>
 
-        <section aria-labelledby="your-data" className="tasklet-surface p-5 sm:p-7">
-          <h2 id="your-data" className="text-xl font-semibold tracking-tight">Your data and control</h2>
-          <div className="mt-3 space-y-2 leading-relaxed text-muted">
-            <p>Your workspace is saved in your browser, so you can return to it as long as your browser data is retained.</p>
-            <p>Your personal workspace and demo are kept separate.</p>
-            <p>When using live AI, relevant information is sent to the AI service for processing. Use sample notes or remove confidential information before submitting.</p>
-            <p>AI can make mistakes. You can review, correct or decline its suggestions before confirming changes.</p>
-            <p><strong className="font-semibold text-ink">Tasklet supports your judgment. It does not replace it.</strong></p>
-          </div>
-        </section>
-
-        <section aria-labelledby="future-vision" className="tasklet-surface bg-selected p-5 sm:p-7">
-          <h2 id="future-vision" className="text-xl font-semibold tracking-tight">Current version and future vision</h2>
+        <AboutSection title="Current Version and Future Version" highlighted>
           <div className="mt-3 space-y-2 leading-relaxed text-ink">
             <p>The current version demonstrates Tasklet&apos;s intelligence using manually submitted meeting notes, sync conversations and chat messages.</p>
             <p>Our vision is to connect with the tools you already use and automatically keep your priority board up to date, giving you more time to lead.</p>
             <p className="text-sm font-medium">Live AI is available in the local development preview. The public site offers the guided demo.</p>
           </div>
-        </section>
+        </AboutSection>
 
         <section aria-labelledby="closing-tagline" className="py-2 text-center">
           <h2 id="closing-tagline" className="text-2xl font-semibold tracking-tight sm:text-3xl">Less tracking. More leading.</h2>
-          <AboutActions centered />
         </section>
       </main>
     </>
