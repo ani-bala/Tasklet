@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { emptyWorkspace, removeSampleData, workspaceSchema } from "../lib/task-records";
 import type { Workspace } from "../lib/task-records";
+import type { WorkspacePreferences } from "../lib/workspace-preferences";
 
 const workspaceKey = "tasklet.workspace.v2";
 const legacyKey = "tasklet.workspace.v1";
@@ -15,6 +16,8 @@ type WorkspaceContext = {
   storageMessage: string;
   saveWorkspace: (workspace: Workspace) => void;
   startWorkspace: () => void;
+  visitPreferences?: WorkspacePreferences;
+  setVisitPreferences: (preferences?: WorkspacePreferences) => void;
 };
 
 const Context = createContext<WorkspaceContext | null>(null);
@@ -25,6 +28,7 @@ export function WorkspaceProvider({ initialWorkspace, children }: {
 }) {
   const [personal, setPersonal] = useState<Workspace>();
   const [loaded, setLoaded] = useState(false);
+  const [visitPreferences, setVisitPreferences] = useState<WorkspacePreferences>();
   const [storageMessage, setStorageMessage] = useState("");
 
   useEffect(() => {
@@ -61,7 +65,7 @@ export function WorkspaceProvider({ initialWorkspace, children }: {
   }
 
   return (
-    <Context.Provider value={{ workspace: personal ?? emptyWorkspace, started: Boolean(personal), loaded, storageMessage, saveWorkspace, startWorkspace }}>
+    <Context.Provider value={{ workspace: personal ?? emptyWorkspace, started: Boolean(personal), loaded, storageMessage, saveWorkspace, startWorkspace, visitPreferences, setVisitPreferences }}>
       {children}
     </Context.Provider>
   );

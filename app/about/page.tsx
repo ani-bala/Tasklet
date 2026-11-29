@@ -34,7 +34,7 @@ function AboutActions({ centered = false }: { centered?: boolean }) {
   return (
     <div className={`mt-5 flex flex-wrap gap-2 ${centered ? "justify-center" : ""}`}>
       <Link href="/?start=workspace" className="tasklet-button tasklet-button-primary">Create your workspace</Link>
-      <Link href="/?start=demo" className="tasklet-button bg-surface">Explore the demo</Link>
+      <Link href="/demo" className="tasklet-button bg-surface">Explore the demo</Link>
     </div>
   );
 }
@@ -42,12 +42,6 @@ function AboutActions({ centered = false }: { centered?: boolean }) {
 export default function About() {
   return (
     <>
-      <header className="border-b border-divider bg-surface">
-        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 px-5 sm:px-8">
-          <Link href="/" className="text-xl font-semibold tracking-tight text-ink">Tasklet</Link>
-          <Link href="/" className="tasklet-button">Back to board</Link>
-        </div>
-      </header>
       <main className="mx-auto max-w-4xl space-y-6 px-5 py-8 sm:px-8 sm:py-12">
         <div>
           <h1 className="text-sm font-semibold text-muted">About Tasklet</h1>
@@ -70,7 +64,7 @@ export default function About() {
               </li>
             ))}
           </ol>
-          <p className="mt-4 italic text-muted">Want to see how it works first? <Link href="/?start=demo" className="font-medium text-action underline underline-offset-2">Explore the guided demo.</Link></p>
+          <p className="mt-4 italic text-muted">Want to see how it works first? <Link href="/demo" className="font-medium text-action underline underline-offset-2">Explore the guided demo.</Link></p>
         </section>
 
         <section aria-labelledby="capabilities" className="tasklet-surface p-5 sm:p-7">

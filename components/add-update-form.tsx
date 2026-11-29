@@ -258,19 +258,10 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
 
   return (
     <>
-      <header className="border-b border-divider bg-surface">
-        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 px-5 sm:px-8">
-          <Link className="text-xl font-semibold tracking-tight text-ink" href="/">Tasklet</Link>
-          <nav aria-label="Main" className="flex flex-wrap">
-            <Link href="/" className="tasklet-button">Back to board</Link>
-            <Link href="/about" className="tasklet-button">About</Link>
-          </nav>
-        </div>
-      </header>
       <main className="mx-auto max-w-3xl px-5 pt-10 pb-14 sm:px-8 sm:pt-14">
         <h1 className="text-[32px] leading-tight font-semibold tracking-tight sm:text-[42px]">Add updates</h1>
         <p className="mt-3 text-base leading-relaxed text-muted sm:text-lg">Paste a conversation to create new tasks or update existing tasks on your board.</p>
-        {!liveEnabled && <p className="mt-3 text-sm text-muted">Live AI is unavailable here. <Link href="/?start=demo" className="font-medium text-action underline">Explore the demo</Link> to see how proposals work.</p>}
+        {!liveEnabled && <p className="mt-3 text-sm text-muted">Live AI is unavailable here. <Link href="/demo" className="font-medium text-action underline">Explore the demo</Link> to see how proposals work.</p>}
 
         <form method="post" hidden={Boolean(review)} onSubmit={submitUpdate} className="tasklet-surface mt-6 p-5 sm:p-7">
           <fieldset disabled={busy} className="min-w-0 space-y-5">
@@ -369,14 +360,14 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
             ))}
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" disabled={busy} className="tasklet-button" onClick={() => { setReview(undefined); setProposal(undefined); setError(""); }}>{hasReviewResults ? "Dismiss changes" : "Edit notes"}</button>
-              <Link href="/" className="tasklet-button">Back to board</Link>
+              <Link href="/" className="tasklet-button">Your workspace</Link>
             </div>
           </section>
         )}
         {saved && <section className="tasklet-surface mt-6 p-5" aria-live="polite">
           <h2 className="text-xl font-semibold">Changes applied</h2>
           {storageMessage && <p className="mt-2 text-sm text-muted">{storageMessage}</p>}
-          <Link href="/" className="tasklet-button tasklet-button-primary mt-3">See your board</Link>
+          <Link href="/" className="tasklet-button tasklet-button-primary mt-3">Your workspace</Link>
         </section>}
         {(pending.length > 0 || questionMessage) && (
           <section id="saved-questions" aria-labelledby="saved-questions-title" className="tasklet-surface mt-6 p-5 sm:p-7">
