@@ -9,7 +9,7 @@ import { editTask, emptyWorkspace, undoTaskChange, validateProposals } from "../
 import { useWorkspace } from "./workspace-provider";
 import { localCalendarDate } from "../lib/update-input";
 import { getDailySummary, isClosed, needsDecision, needsReview } from "../lib/daily-summary";
-import { applyDemoSubmission, demoLeader, demoSubmissions } from "../lib/demo-submissions";
+import { applyDemoSubmission, demoLeader, demoStrategyId, demoSubmissions } from "../lib/demo-submissions";
 import { preferenceFields, preferencesSchema } from "../lib/workspace-preferences";
 import type { WorkspacePreferences } from "../lib/workspace-preferences";
 import { sampleSources, sampleTasks } from "../lib/sample-board";
@@ -47,6 +47,7 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
   const [demoResolved, setDemoResolved] = useState<Record<string, boolean>>({});
   const [demo, setDemo] = useState<{ index: number; tasks: Task[] }>();
   const [reviewingDemo, setReviewingDemo] = useState(false);
+  const [showDemoResult, setShowDemoResult] = useState(false);
   const [demoMessage, setDemoMessage] = useState("");
   const [taskEdit, setTaskEdit] = useState<TaskEdit>();
   const [taskMessage, setTaskMessage] = useState("");
@@ -143,6 +144,8 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
   const selected = tasks.find((task) => task.id === selectedId);
   const selectedIndicators = selected && taskIndicators(selected, today, demo ? demoLeader : preferences, resolved[selected.id]);
   const submission = demo ? demoSubmissions[demo.index] : undefined;
+  const exerciseActive = Boolean(demo && !submission && !showDemoResult);
+  const demoComplete = exerciseActive && tasks.some(({ id, priority }) => id === demoStrategyId && priority === "low");
   const visibleSources = demo ? demoSubmissions.slice(0, demo.index).map(({ source }) => source) : sampleView ? sampleSources : workspace.sources;
 
   function startDemo() {
@@ -152,6 +155,7 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
     setConfirmReset(false);
     setDemo({ index: 0, tasks: [] });
     setReviewingDemo(false);
+    setShowDemoResult(false);
     setDemoMessage("");
   }
 
@@ -168,19 +172,22 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
       const nextTasks = applyDemoSubmission(tasks, submission);
       setDemo({ index: demo.index + 1, tasks: nextTasks });
       setReviewingDemo(false);
-      const next = demoSubmissions[demo.index + 1];
-      setDemoMessage(next
-        ? `Day ${demo.index + 1} applied. Next, review Day ${demo.index + 2} · ${next.source.label}.`
-        : "Day 3 applied. All three conversations are on the board.");
+      setShowDemoResult(true);
+      setDemoMessage("");
     } catch {
       setDemoMessage("The demo could not apply these changes. The board is intact.");
     }
   }
 
-  function openTask(task: Task, button: HTMLButtonElement) {
+  function taskEditFields(task: Task): TaskEdit {
+    const { title, owner, dueDate, priority, status, project } = task;
+    return { title, owner, dueDate, priority, status, project };
+  }
+
+  function openTask(task: Task, button: HTMLButtonElement, editImmediately = false) {
     opener.current = button;
     setSelectedId(task.id);
-    setTaskEdit(undefined);
+    setTaskEdit(editImmediately ? taskEditFields(task) : undefined);
     setTaskMessage("");
     dialog.current?.showModal();
   }
@@ -211,7 +218,9 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
       });
       replaceTask(next);
       setTaskEdit(undefined);
-      setTaskMessage("Task changes saved.");
+      setTaskMessage(exerciseActive && selected.id === demoStrategyId && selected.priority !== "low" && next.priority === "low"
+        ? "Your priority has been updated. Notice how the task has moved from High Priority to Low Priority."
+        : "Task changes saved.");
     } catch {
       setTaskMessage("Check the task details before saving.");
     }
@@ -245,12 +254,12 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">Turn meeting notes, sync calls and chats into one continuously updated priority board. Stay informed, make timely decisions and lead with greater clarity.</p>
             <div className="mt-5 flex flex-wrap gap-x-8 gap-y-4">
               <div className="min-w-0">
-                <button type="button" className="tasklet-button tasklet-button-primary" disabled={!loaded || !localTime} onClick={createWorkspace}>Create your workspace</button>
-                <p className="mt-1 text-sm text-muted">Build your own priority board using your conversations.</p>
+                <button type="button" className="tasklet-button tasklet-button-primary" onClick={startDemo}>Explore the demo</button>
+                <p className="mt-1 text-sm text-muted">See how Tasklet works with a realistic three-day business scenario.</p>
               </div>
               <div className="min-w-0">
-                <button type="button" className="tasklet-button bg-surface" onClick={startDemo}>Explore the demo</button>
-                <p className="mt-1 text-sm text-muted">See how Tasklet works with a realistic three-day business scenario.</p>
+                <button type="button" className="tasklet-button bg-surface" disabled={!loaded || !localTime} onClick={createWorkspace}>Create your workspace</button>
+                <p className="mt-1 text-sm text-muted">Build your own priority board using your conversations.</p>
               </div>
             </div>
           </section>
@@ -259,10 +268,10 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
           <h1 id="greeting-title" className="mt-2 break-words text-[32px] leading-[1.12] font-semibold tracking-tight text-ink sm:text-[42px]">
             {demo ? "Guided demo" : `${greeting}${preferences ? `, ${preferences.name}` : ""}!`}
           </h1>
-          <div aria-live="polite" aria-atomic="true" className="mt-3 text-muted">
-            <p className="text-base leading-relaxed sm:text-lg">{demo ? `Follow three conversations as ${demoLeader.name}, the team leader, and watch the board change.` : summary.headline}</p>
-            {!demo && summary.detail && <p className="mt-1 text-sm leading-relaxed">{summary.detail}</p>}
-          </div>
+          {!demo && <div aria-live="polite" aria-atomic="true" className="mt-3 text-muted">
+            <p className="text-base leading-relaxed sm:text-lg">{summary.headline}</p>
+            {summary.detail && <p className="mt-1 text-sm leading-relaxed">{summary.detail}</p>}
+          </div>}
           {!demo && preferences?.goal && (
             <p className="mt-3 text-sm leading-relaxed text-muted">
               <span className="min-w-0 break-words"><strong className="font-semibold text-ink">Business goal:</strong> {preferences.goal}</span>
@@ -304,20 +313,33 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
 
         {demo && (
           <section aria-labelledby="demo-title" className="tasklet-surface mt-8 p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="demo-title" className="text-xl font-semibold tracking-tight">Demo conversations</h2>
-              <button type="button" className="tasklet-button" disabled={!loaded} onClick={createWorkspace}>{started ? "Open your workspace" : "Create your workspace"}</button>
-            </div>
-            <p className="mt-1 text-sm text-muted">These are predefined demo results. No live AI requests are made.</p>
-            <p role="status" className="mt-2 text-sm text-muted">{demoMessage}</p>
-            {submission ? (
+            <p className="text-sm text-muted">You’re Pay, the team leader. The conversations and suggestions are simulated with no connected services.</p>
+            {demoMessage && <p role="status" className="mt-2 text-sm text-muted">{demoMessage}</p>}
+            {showDemoResult ? (
               <div className="mt-3">
-                <h3 className="font-semibold">Day {demo.index + 1} · {submission.source.label}</h3>
-                <p className="mt-1 text-sm text-muted">{shortDate.format(new Date(submission.source.date))}, {submission.source.date.slice(0, 4)}</p>
+                <h2 id="demo-title" className="text-xl font-semibold">{demo.index === 1 ? "Step 1: Turn a conversation into tasks" : "Step 2: Keep your task board up to date"}</h2>
+                <p role="status" className="mt-2 text-sm text-muted">{demo.index === 1
+                  ? "Your tasks have been added to Business Priorities and Needs Input From You. Scroll down to see your updated board."
+                  : "Your task board is now up to date. Scroll down to see John’s new task alongside your existing business priorities."}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" className="tasklet-button tasklet-button-primary" onClick={() => setShowDemoResult(false)}>Continue to Step {demo.index + 1}</button>
+                  <a href="#tasks-title" className="tasklet-button">View updated board</a>
+                </div>
+              </div>
+            ) : submission ? (
+              <div className="mt-3">
+                <h2 id="demo-title" className="text-xl font-semibold">{demo.index === 0 ? "Step 1: Turn a conversation into tasks" : "Step 2: Keep your task board up to date"}</h2>
+                {!reviewingDemo && <p className="mt-2 text-sm text-muted">{demo.index === 0
+                  ? "Imagine you have Slack connected to Tasklet. Below is a conversation from your team. Let’s see how Tasklet turns this conversation into actionable tasks."
+                  : "Later, you have a quick sync with John about an urgent supplier issue. Below is your conversation. Let’s see how Tasklet adds this new action item to your existing task board."}</p>}
+                <p className="mt-3 text-sm text-muted">{submission.source.label} · {shortDate.format(new Date(submission.source.date))}, {submission.source.date.slice(0, 4)}</p>
                 <blockquote className="mt-2 whitespace-pre-wrap border-l-2 border-divider pl-3 text-sm leading-relaxed">{submission.note}</blockquote>
                 {reviewingDemo ? (
                   <div className="mt-4 rounded-control bg-canvas p-4">
-                    <h4 className="font-semibold">Review proposed changes</h4>
+                    <h3 className="font-semibold">Review proposed changes</h3>
+                    <p className="mt-2 text-sm text-muted">{demo.index === 0
+                      ? "These are the changes Tasklet identified from your conversation. Review them and click Confirm Changes to update your task board."
+                      : "Tasklet has identified a new action item from your quick sync. Click Confirm Changes to update your task board."}</p>
                     <ul className="mt-3 grid gap-3">
                       {submission.response.proposals.map((change, index) => {
                         const existing = change.kind === "update" ? tasks.find(({ id }) => id === change.taskId) : undefined;
@@ -338,12 +360,33 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
                       <button type="button" className="tasklet-button" onClick={() => { setReviewingDemo(false); setDemoMessage("Changes dismissed. The board is unchanged."); }}>Dismiss changes</button>
                     </div>
                   </div>
-                ) : <button type="button" className="tasklet-button mt-2" onClick={reviewDemo}>Review demo submission</button>}
+                ) : <div className="mt-3">
+                  <p className="text-sm text-muted">{demo.index === 0
+                    ? "Click Review Demo Submission to see the tasks and changes Tasklet proposes."
+                    : "Click Review Demo Submission to see what Tasklet proposes."}</p>
+                  <button type="button" className="tasklet-button tasklet-button-primary mt-2" onClick={reviewDemo}>Review demo submission</button>
+                </div>}
               </div>
             ) : (
               <div className="mt-3">
-                <p className="text-sm">All three conversations are applied. Open Jordan’s holiday ad-copy task to see its priority change and both sources.</p>
-                <button type="button" className="tasklet-button mt-2" onClick={startDemo}>Restart demo</button>
+                <h2 id="demo-title" className="text-xl font-semibold">Step 3: Adjust your priorities</h2>
+                {demoComplete ? <>
+                  <p role="status" className="mt-2 text-sm text-muted">Your priority has been updated. Notice how the task has moved from High Priority to Low Priority.</p>
+                  <p className="mt-2 text-sm">You’ve just seen how Tasklet turns conversations into tasks, keeps your task board up to date, and helps you manage changing business priorities — all in one place.</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" className="tasklet-button tasklet-button-primary" disabled={!loaded} onClick={createWorkspace}>Create your workspace</button>
+                    <button type="button" className="tasklet-button" onClick={startDemo}>Replay demo</button>
+                  </div>
+                </> : <>
+                  <p className="mt-2 text-sm text-muted">Business priorities can change throughout the day. Let’s say finalizing the holiday marketing campaign strategy is no longer a high priority. You can update it directly on your task board.</p>
+                  <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
+                    <li>Find “Finalize holiday marketing campaign strategy” under High priority.</li>
+                    <li>Select <strong>Edit</strong> on the right side of the task.</li>
+                    <li>Change the priority from High to Low.</li>
+                    <li>Select <strong>Save task changes</strong>.</li>
+                  </ol>
+                  <a href="#tasks-title" className="tasklet-button tasklet-button-primary mt-3">Go to Business Priorities</a>
+                </>}
               </div>
             )}
           </section>
@@ -439,6 +482,10 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
                               {[indicators.status, ...indicators.flags].map(({ label, tone }) => <span key={label} className={tone}>{label}</span>)}
                             </span>
                           </button>
+                          {exerciseActive && !demoComplete && task.id === demoStrategyId && (
+                            <button type="button" aria-label={`Edit ${task.title}`} className="tasklet-button tasklet-button-primary mr-2 self-center"
+                              onClick={(event) => openTask(task, event.currentTarget, true)}>Edit</button>
+                          )}
                         </li>
                         );
                       })}
@@ -493,7 +540,7 @@ export function PriorityBoard({ date, initialAction }: { date: string; initialAc
                   </form>
                 ) : (
                   <div className="flex flex-wrap gap-2">
-                    <button className="tasklet-button" type="button" onClick={() => { setTaskEdit({ title: selected.title, owner: selected.owner, dueDate: selected.dueDate, priority: selected.priority, status: selected.status, project: selected.project }); setTaskMessage(""); }}>
+                    <button className="tasklet-button" type="button" onClick={() => { setTaskEdit(taskEditFields(selected)); setTaskMessage(""); }}>
                       {selected.needsInputFor === "owner" ? "Assign owner" : "Edit task"}
                     </button>
                     {selected.latestChange && <button className="tasklet-button" type="button" onClick={() => { replaceTask(undoTaskChange(selected)); setTaskMessage("Previous task values restored."); }}>Undo last change</button>}

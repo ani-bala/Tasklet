@@ -164,8 +164,14 @@ The remaining base estimate is **3 hr 50 min**. With the full contingency, reser
 ## D4–D5 — Demo-only release · November 28, 2026
 
 - **D4 verified:** The release application and tests match checkpoint `a2da14d`. Reused its 49 passing automated tests and the credential-free production build and security checks from D3. No public inference access, provider, UI, or feature changes were made for release.
-- **D5 release scope:** Commit the verified application to `main` in the existing [Tasklet repository](https://github.com/ani-bala/tasklet/tree/main). Environment files, credentials, generated assets, and temporary diagnostics are excluded. GitHub’s commit checks are the record of the automatic Vercel deployment.
-- **Hosted acceptance:** Verify the current `main` commit in the existing Vercel project, confirm Add Updates offers the bundled demo with public AI disabled, and repeat the signed-out walkthrough on a real phone.
+- **D5 verified:** Release commit `4fcaa3d67140e562b9f02c5b2deef2f582a590af` matches GitHub `main`. GitHub reported the automatic Vercel deployment completed successfully. The [public app](https://tasklet-ten.vercel.app) returned HTTP 200 for the board, demo entry, About, and Add Updates. Add Updates showed the approved wording and the demo fallback. Hosted direct AI POSTs, including a spoofed localhost origin, returned HTTP 404 with `Cache-Control: no-store`. No Cloudflare inference was made.
+- **Hosted acceptance still pending:** Confirm the Production environment variable settings in Vercel and repeat the signed-out guided demo on a real phone. This post-push verification record is local to avoid triggering another deployment for a documentation-only change.
+
+## Guided demo walkthrough revision · approved for release
+
+- Saved the published release `4fcaa3d` under `refs/checkpoints/tasklet-before-guided-demo-revision-20261128`. The revised welcome page emphasizes Explore the demo. The walkthrough confirms three Slack tasks, adds John’s quick-sync task, and guides a manual High-to-Low priority change for Mary’s strategy using the existing editor.
+- **Verified locally:** All 49 automated tests and the production build, including TypeScript, passed. Browser checks at 1280 and 390 px confirmed contextual instructions, dismissal without applying, task counts of 3 → 4 → 4, the single approval, and the move to Low. Undo restored High and replay preserved a separate personal greeting and empty board. Zero inference requests were made.
+- **Final preflight:** The owner approved release through the existing GitHub and Vercel integration. The recovery checkpoint for this revision is `687e60a`. A clean build with no Cloudflare environment variables passed, alongside all 49 automated tests. No lint script is configured. The production AI guard and personal workspace storage code are unchanged. Record the hosted acceptance outcome after the automatic deployment.
 
 ## Resume from the current local work
 

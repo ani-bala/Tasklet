@@ -29,7 +29,7 @@ Assume every visitor is new to Tasklet. Across all pages and features, visitors 
 Open on the populated **Sample workspace** with a compact welcome panel headed **Know what matters. Know where you're needed.** Explain how Tasklet turns conversations into a continually updated priority board. Clearly label example work and reserve personal task counts for the personal workspace.
 
 - **Create your workspace** takes visitors from name-only setup to Add updates. Role and business goals are optional, and existing preferences are reused.
-- **Explore the demo** starts the guided three-day conversations and gives visitors a direct path to their workspace.
+- **Explore the demo** is the primary welcome action. It starts two simulated conversations and a manual priority exercise, then offers a personal workspace or replay.
 - Keep samples and demo records out of personal AI requests. Preserve personal tasks, preferences and goals when exploring the demo. Require explicit confirmation to reset personal data.
 - When a match is uncertain, offer **This is a new task** alongside genuinely plausible matches. Require review before applying any correction and prevent duplicate tasks.
 - Keep the approved dashboard design. Offer an optional **About** page that explains capabilities, terms, browser storage, AI processing and current limitations.
@@ -44,18 +44,18 @@ Assess confirmed business priority, potential business significance, need for le
 
 ## Standard demo
 
-Pay is the team leader in the guided demo. The board starts empty and uses bundled results from three conversations.
+Pay is the team leader in the guided demo. The demo starts empty and shows one step at a time. Both conversations use bundled results.
 
-| Day | Source | Expected outcome |
+| Step | Activity | Expected outcome |
 |---|---|---|
-| Day 1 | Slack conversation, November 28, 2026 | Create Mary's high-priority holiday strategy, Jordan's unassessed ad copies, and Pay's approval due November 30. The approval appears in **Needs Input From You** and counts as one task. |
-| Day 2 | Weekly stand-up, November 29, 2026 | Change Jordan's existing ad-copy priority to Medium while keeping its ID, owner, status, and date. Add Jordan's Verizon report and Pay's launch event at High priority. |
-| Day 3 | Quick sync, November 30, 2026 | Add John's high-priority supplier follow-up due December 1. The final board has six unique outstanding tasks, four High, one Medium, one Unassessed, and the same approval request. |
+| 1 | Review a simulated Slack conversation dated November 28, 2026 | Confirm three tasks: Mary’s High-priority holiday strategy, Jordan’s Unassessed ad copy, and Pay’s approval due November 30. The approval shown in **Needs Input From You** is one of the three tasks. |
+| 2 | Review a simulated quick sync dated November 30, 2026 | Add John’s High-priority supplier follow-up due December 1. Four unique tasks remain on the board, including the unchanged approval. |
+| 3 | Edit Mary’s strategy using the existing task drawer | Change the priority from High to Low. The same four tasks remain. Replay returns to an empty demo board and preserves the visitor’s personal workspace. |
 
 ## Final acceptance criteria
 
 - [ ] A signed-out judge can open the production URL on another device with the developer's Mac off, without installing anything or supplying an API key.
-- [ ] The judge can run all three demo submissions, see the same task change, inspect both sources, resolve the approval request, and edit or undo a change.
+- [ ] The judge can confirm both demo submissions, inspect source evidence, change the strategy priority with the task editor, undo the change, and replay without changing their personal workspace.
 - [ ] Demo results are labelled as bundled results and work when live AI is unavailable. Live failures preserve the board and offer a retry or a way to open the demo.
 - [ ] Two fresh, non-demo inputs submitted to the hosted app use live AI. After review and confirmation, the newer custom conversation updates the same task ID with evidence from both sources. Test ownership, deadlines, priority, blocked, completed, and cancelled status, plus a genuinely new task. Verify unrelated tasks stay intact, rejected proposals make no changes, and repeated, older, and ambiguous inputs preserve confirmed decisions.
 - [ ] The summary counts match actual task data and update after an edit, resolution, completion, or undo. Completed and cancelled tasks no longer count as overdue.

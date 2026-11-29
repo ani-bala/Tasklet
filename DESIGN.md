@@ -42,8 +42,8 @@ Reserve the task-level **Waiting on You** label for work explicitly blocked on t
 
 Use a compact light-blue welcome panel above the **Sample workspace**. Lead with **Know what matters. Know where you're needed.** and explain what the app does. Let both actions wrap on narrow screens.
 
-- Use **Create your workspace** as the primary action. Ask only for a name to get started, make further questions optional, and reuse saved preferences.
-- Use **Explore the demo** as the secondary action. Give the guided demo an obvious path back to personal work. Keep sample, demo and personal views visually labelled.
-- Keep the difference between **Preview notes** and **Find tasks with AI** explicit. Explain **Unassessed** beside its heading. Use the existing surfaces and typography for the optional About page.
+- Lead with **Explore the demo** and give **Create your workspace** secondary emphasis. Ask only for a name to get started in a personal workspace, make further questions optional, and reuse saved preferences.
+- In the demo, show the current action and guidance for each step. Confirm the two simulated conversations, then direct visitors to the existing task editor for the priority exercise. Offer workspace creation or replay at completion. Keep sample, demo, and personal views visually labelled.
+- Clearly label the bundled demo and the **Preview notes** action when live AI is unavailable. Explain **Unassessed** beside its heading. Use the existing surfaces and typography for the optional About page.
 
 Reuse approved components and test both journeys on desktop, tablet, and mobile. During independent review, ask a new visitor to identify what needs attention within five seconds, then let them complete the flow unassisted.
