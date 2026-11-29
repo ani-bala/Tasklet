@@ -3,12 +3,12 @@ import { overlapsQuote, sameTaskTitle, validateProposals } from "./task-records.
 import type { Source, Task, ProposalResponse } from "./task-records.ts";
 
 const sentences = new Intl.Segmenter("en", { granularity: "sentence" });
-const speakerLabel = /^([\p{L}][\p{L} .’'-]{0,59}):\s*/u;
+const speakerLabel = /^([\p{L}][\p{L} .’'-]{0,59}?)(?::\s*|\s*[–—]\s*|\s+-\s*|-\s+)(?=\S)/u;
 const modelRowLimit = 12;
 
 export function sourcePassages(notes: string) {
   return notes.split(/\r?\n/).flatMap((line) => {
-    const speaker = speakerLabel.exec(line.trim())?.[1];
+    const speaker = speakerLabel.exec(line.trim())?.[1].trim();
     return [...sentences.segment(line)].flatMap(({ segment }) => {
       const text = segment.trim();
       return text ? [{ text, speaker }] : [];
@@ -44,6 +44,8 @@ const questionKeys = new Set(Object.keys(sourceResponseFormat.properties.questio
 const key = (value?: string) => value?.trim().toLocaleLowerCase("en");
 const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const monthPattern = "Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?";
+const explicitByDate = new RegExp(`\\bby\\s+((?:${monthPattern})\\.?\\s+\\d{1,2}(?:,?\\s+\\d{4})?|\\d{4}-\\d{2}-\\d{2})[.!?]?$`, "i");
 
 export function calendarDatesIn(text: string, sourceDate: string) {
   const origin = new Date(sourceDate + "T00:00:00Z");
@@ -60,7 +62,6 @@ export function calendarDatesIn(text: string, sourceDate: string) {
       addOffset(days || (qualifier?.toLowerCase() === "next" ? 7 : 0));
     }
   }
-  const monthPattern = "Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?";
   const writtenDate = new RegExp(`\\b(?:(${monthPattern})\\.?\\s+(\\d{1,2})|(\\d{1,2})(?:st|nd|rd|th)?\\s+(${monthPattern}))(?:(?:st|nd|rd|th)?(?:,?\\s+)(\\d{4}))?\\b`, "gi");
   for (const [, monthFirst, daySecond, dayFirst, monthSecond, year] of text.matchAll(writtenDate)) {
     const month = months.indexOf((monthFirst ?? monthSecond).slice(0, 3).toLowerCase()) + 1;
@@ -81,12 +82,12 @@ export function reviewReferencedOutput(raw: unknown, context: {
 }): { output: ProposalResponse; withheld: number } {
   const { notes, passages, tasks, sources, incoming, leader, selectedTaskId } = context;
   const parsed = envelope.parse(raw);
-  const byPassage = new Map(passages.map(({ id, text }) => [id, text]));
+  const byPassage = new Map(passages.map((passage) => [passage.id, passage]));
   const byTask = new Map(tasks.map((task) => [task.id, task]));
   const bySource = new Map(sources.map((source) => [source.id, source]));
   let withheld = 0;
   const reject = () => { withheld++; return []; };
-  const resolve = (id: unknown) => typeof id === "number" ? byPassage.get(id) : undefined;
+  const resolve = (id: unknown) => typeof id === "number" ? byPassage.get(id)?.text : undefined;
   const quotes = (ids: unknown) => {
     const result = passageIds.safeParse(ids);
     if (!result.success) return;
@@ -126,6 +127,15 @@ export function reviewReferencedOutput(raw: unknown, context: {
 
     for (const [field, value] of Object.entries(fields)) {
       if (typeof value === "string" && !value.trim() && field !== "title" && field !== "taskId") delete fields[field];
+    }
+    if (fields.kind === "create" && fields.dueDate === undefined && typeof fields.owner === "string" && Array.isArray(passageIds)) {
+      const owner = key(fields.owner);
+      if (key(byPassage.get(passageIds[0])?.speaker) === owner) {
+        // Only recover an explicit dated deadline from the owner's own cited words.
+        const dates = new Set(passages.filter(({ id, speaker }) => passageIds.includes(id) && key(speaker) === owner)
+          .flatMap(({ text }) => calendarDatesIn(explicitByDate.exec(text)?.[1] ?? "", incoming.date)));
+        if (dates.size === 1) [fields.dueDate] = dates;
+      }
     }
     if (fields.dueDate !== undefined) {
       const date = calendarDate.safeParse(fields.dueDate);
