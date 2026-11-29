@@ -1,11 +1,11 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 
-export const providerTimeoutMs = 35_000;
+export const providerTimeoutMs = 48_000;
 export const maxOutputTokens = 1_400;
 export const maxProviderBytes = 48_000;
 
-const dailyBudget = 8_000;
+const dailyBudget = 20_000;
 const dailyRequests = 40;
 const visitorDailyRequests = 8;
 const expandedVisitorQuotaDay = "2026-11-29";
@@ -40,6 +40,16 @@ ON CONFLICT (utc_day, visitor) DO UPDATE SET
   last_request = excluded.last_request
 WHERE requests < ?7 AND last_request <= ?4 - ?8
 RETURNING requests`;
+
+// Only read this after a rejected reservation. Never grant access from the diagnostic read.
+const limitReasonSql = `
+SELECT CASE
+  WHEN COALESCE(SUM(neurons), 0) + ?3 > ?5 OR COALESCE(SUM(requests), 0) >= ?6 THEN 'daily'
+  WHEN MAX(CASE WHEN visitor = ?2 THEN requests END) >= ?7 THEN 'visitor'
+  WHEN MAX(CASE WHEN visitor = ?2 THEN last_request END) > ?4 - ?8 THEN 'burst'
+  ELSE 'limited'
+END AS reason
+FROM tasklet_ai_quota WHERE utc_day = ?1`;
 
 function serverConfig() {
   const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: inferenceToken,
@@ -77,22 +87,31 @@ export function reservationParameters(ip: string, secret: string, requestBytes: 
   return [day, visitor, neurons, time.getTime(), dailyBudget, dailyRequests, visitorLimit, visitorSpacingMs];
 }
 
-export async function reservePublicAi(request: Request, requestBytes: number): Promise<"allowed" | "limited" | "unavailable"> {
+export async function reservePublicAi(request: Request, requestBytes: number) {
   const config = serverConfig();
   const ip = request.headers.get("x-vercel-forwarded-for")?.trim().toLowerCase();
   if (!config || !ip || !isIP(ip)) return "unavailable";
   try {
-    const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${config.account}/d1/database/${config.database}/query`, {
-      method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(3_000),
-      headers: { Authorization: `Bearer ${config.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ sql: reserveSql, params: reservationParameters(ip, config.token, requestBytes, new Date()) }),
-    });
-    if (!response.ok) return "unavailable";
-    const { success, result } = await response.json();
-    const rows = result?.[0]?.results;
-    if (success !== true || result?.[0]?.success !== true || !Array.isArray(rows)) return "unavailable";
-    if (!rows.length) return "limited";
-    return rows.length === 1 && Number.isSafeInteger(rows[0]?.requests) && rows[0].requests > 0 ? "allowed" : "unavailable";
+    const signal = AbortSignal.timeout(3_000);
+    const params = reservationParameters(ip, config.token, requestBytes, new Date());
+    const url = `https://api.cloudflare.com/client/v4/accounts/${config.account}/d1/database/${config.database}/query`;
+    const query = async (sql: string) => {
+      const response = await fetch(url, {
+        method: "POST", redirect: "error", cache: "no-store", signal,
+        headers: { Authorization: `Bearer ${config.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ sql, params }),
+      });
+      if (!response.ok) return;
+      const { success, result } = await response.json();
+      if (success === true && result?.[0]?.success === true && Array.isArray(result[0].results)) return result[0].results;
+    };
+    const rows = await query(reserveSql);
+    if (!rows) return "unavailable";
+    if (rows.length) {
+      return rows.length === 1 && Number.isSafeInteger(rows[0]?.requests) && rows[0].requests > 0 ? "allowed" : "unavailable";
+    }
+    const reason: unknown = await query(limitReasonSql).then((result) => result?.[0]?.reason).catch(() => undefined);
+    return reason === "daily" || reason === "visitor" || reason === "burst" ? reason : "limited";
   } catch {
     return "unavailable";
   }

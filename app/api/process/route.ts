@@ -6,10 +6,11 @@ import { sourceTypes, updateInputSchema } from "../../../lib/update-input.ts";
 import { preferencesSchema } from "../../../lib/workspace-preferences.ts";
 import { aiAccess, maxOutputTokens, maxProviderBytes, providerTimeoutMs, reservePublicAi } from "../../../lib/ai-usage.ts";
 
-export const maxDuration = 50;
+export const maxDuration = 60;
 
 const model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const limit = 160_000;
+const timeoutMessage = "Cloudflare AI took too long to respond. Your board is unchanged. Try again or use the demo.";
 const requestSchema = z.strictObject({
   input: updateInputSchema,
   tasks: taskSchema.array().max(60),
@@ -137,11 +138,17 @@ export async function POST(request: Request) {
 
   if (access === "public") {
     const reservation = await reservePublicAi(request, providerBytes);
-    if (reservation === "limited") {
-      return json({ error: "Tasklet’s live AI usage limit was reached. Your board is unchanged. Try later or explore the demo." }, 429);
+    if (reservation === "unavailable") {
+      return json({ error: "Live AI is unavailable right now. Your board is unchanged." }, 503);
     }
     if (reservation !== "allowed") {
-      return json({ error: "Live AI is unavailable right now. Your board is unchanged." }, 503);
+      const messages = {
+        daily: "Tasklet’s shared daily AI limit is reached. Try again after midnight UTC or explore the demo.",
+        visitor: "This network has reached its daily Tasklet AI limit. Try again after midnight UTC or explore the demo.",
+        burst: "Please wait at least 10 seconds between AI submissions, then try again.",
+        limited: "Tasklet’s AI usage limit was reached. Try again later or explore the demo.",
+      };
+      return json({ error: messages[reservation] }, 429);
     }
   }
 
@@ -158,10 +165,11 @@ export async function POST(request: Request) {
           typeof error === "object" && error !== null && "code" in error && (error.code === 4006 || error.code === 3036));
         return json({
           error: exhausted
-            ? "Live AI has reached its daily free limit. Your board is unchanged. Try again after the quota resets at midnight UTC."
-            : "Live AI is receiving too many requests. Your board is unchanged. Try again in a moment.",
+            ? "Cloudflare’s daily AI quota is reached. Your board is unchanged. Try again after midnight UTC or explore the demo."
+            : "Cloudflare is receiving too many AI requests. Your board is unchanged. Try again in a moment.",
         }, 429);
       }
+      if (response.status === 504 || response.status === 524) return json({ error: timeoutMessage }, 504);
       return json({ error: "Live AI is unavailable right now. Your board is unchanged." }, 503);
     }
     const payload = await response.json();
@@ -180,7 +188,7 @@ export async function POST(request: Request) {
     return json({ source, output, withheld });
   } catch (error) {
     if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
-      return json({ error: "AI took too long to respond. Your board is unchanged. Try again." }, 504);
+      return json({ error: timeoutMessage }, 504);
     }
     return json({ error: "Tasklet couldn’t verify the AI response. Your board is unchanged." }, 502);
   }

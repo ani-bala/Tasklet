@@ -136,17 +136,23 @@ export function AddUpdateForm({ liveEnabled }: { liveEnabled: boolean }) {
           })),
           sources, preferences, clarifications: answers, deferred,
         }),
-        signal: AbortSignal.timeout(45_000),
+        signal: AbortSignal.timeout(55_000),
       });
-      const payload = await response.json();
       if (!response.ok) {
-        report(typeof payload.error === "string" ? payload.error : "AI is unavailable. Your board is unchanged.");
+        const payload = await response.json().catch(() => undefined);
+        report(typeof payload?.error === "string" ? payload.error : response.status === 429
+          ? "Too many requests. Wait a minute, then try again."
+          : response.status === 504 ? "AI timed out. Your board is unchanged. Try again or use the demo."
+            : "AI is unavailable. Your board is unchanged.");
         return;
       }
+      const payload = await response.json();
       return { source: sourceSchema.parse(payload.source), output: responseSchema.parse(payload.output), baseline: workspace,
         withheld: Number.isSafeInteger(payload.withheld) && payload.withheld > 0 ? payload.withheld : undefined };
-    } catch {
-      report("AI couldn’t finish this update. Your board is unchanged. Try again.");
+    } catch (error) {
+      report(error instanceof Error && error.name === "TimeoutError"
+        ? "AI timed out. Your board is unchanged. Try again or use the demo."
+        : "AI couldn’t finish this update. Your board is unchanged. Try again.");
     } finally {
       requestPending.current = false;
       setPendingRequest(undefined);
