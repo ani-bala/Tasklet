@@ -7,9 +7,25 @@ export const maxProviderBytes = 48_000;
 
 const dailyBudget = 20_000;
 const dailyRequests = 40;
-const visitorDailyRequests = 8;
-const expandedVisitorQuotaDay = "2026-11-29";
 const visitorSpacingMs = 10_000;
+
+export const aiLifetimeQuotaMigration = `
+CREATE TABLE IF NOT EXISTS tasklet_ai_visitor_quota (
+  visitor TEXT PRIMARY KEY NOT NULL,
+  requests INTEGER NOT NULL CHECK (requests BETWEEN 1 AND 2),
+  last_request INTEGER NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS tasklet_ai_visitor_insert
+AFTER INSERT ON tasklet_ai_quota WHEN NEW.visitor LIKE 'v2:%'
+BEGIN
+  INSERT INTO tasklet_ai_visitor_quota (visitor, requests, last_request) VALUES (NEW.visitor, 1, NEW.last_request)
+  ON CONFLICT (visitor) DO UPDATE SET requests = requests + 1, last_request = excluded.last_request;
+END;
+CREATE TRIGGER IF NOT EXISTS tasklet_ai_visitor_update
+AFTER UPDATE OF requests ON tasklet_ai_quota WHEN NEW.visitor LIKE 'v2:%'
+BEGIN
+  UPDATE tasklet_ai_visitor_quota SET requests = requests + 1, last_request = NEW.last_request WHERE visitor = NEW.visitor;
+END;`;
 
 // One SQLite write reserves budget and the visitor slot together, even across function instances.
 export const aiQuotaSchema = `
@@ -25,7 +41,8 @@ CREATE TRIGGER IF NOT EXISTS tasklet_ai_quota_expire
 AFTER INSERT ON tasklet_ai_quota
 BEGIN
   DELETE FROM tasklet_ai_quota WHERE utc_day < NEW.utc_day;
-END;`;
+END;
+${aiLifetimeQuotaMigration}`;
 
 const reserveSql = `
 INSERT INTO tasklet_ai_quota (utc_day, visitor, neurons, requests, last_request)
@@ -34,19 +51,22 @@ WHERE (
   SELECT COALESCE(SUM(neurons), 0) + ?3 <= ?5 AND COALESCE(SUM(requests), 0) < ?6
   FROM tasklet_ai_quota WHERE utc_day = ?1
 )
+AND NOT EXISTS (
+  SELECT 1 FROM tasklet_ai_visitor_quota WHERE visitor = ?2 AND (requests >= 2 OR last_request > ?4 - ?7)
+)
+AND (SELECT COUNT(*) FROM sqlite_schema WHERE type = 'trigger' AND name IN ('tasklet_ai_visitor_insert', 'tasklet_ai_visitor_update')) = 2
 ON CONFLICT (utc_day, visitor) DO UPDATE SET
   neurons = neurons + excluded.neurons,
   requests = requests + 1,
   last_request = excluded.last_request
-WHERE requests < ?7 AND last_request <= ?4 - ?8
 RETURNING requests`;
 
 // Only read this after a rejected reservation. Never grant access from the diagnostic read.
 const limitReasonSql = `
 SELECT CASE
+  WHEN (SELECT requests FROM tasklet_ai_visitor_quota WHERE visitor = ?2) >= 2 THEN 'visitor'
   WHEN COALESCE(SUM(neurons), 0) + ?3 > ?5 OR COALESCE(SUM(requests), 0) >= ?6 THEN 'daily'
-  WHEN MAX(CASE WHEN visitor = ?2 THEN requests END) >= ?7 THEN 'visitor'
-  WHEN MAX(CASE WHEN visitor = ?2 THEN last_request END) > ?4 - ?8 THEN 'burst'
+  WHEN (SELECT last_request FROM tasklet_ai_visitor_quota WHERE visitor = ?2) > ?4 - ?7 THEN 'burst'
   ELSE 'limited'
 END AS reason
 FROM tasklet_ai_quota WHERE utc_day = ?1`;
@@ -80,11 +100,11 @@ export function aiAccess(request: Request) {
 
 export function reservationParameters(ip: string, secret: string, requestBytes: number, time: Date) {
   const day = time.toISOString().slice(0, 10);
-  const visitor = createHmac("sha256", secret).update(`${day}:${ip}`).digest("hex");
+  const canonicalIp = isIP(ip) === 6 ? new URL(`http://[${ip}]`).hostname : ip;
+  const visitor = "v2:" + createHmac("sha256", secret).update(`lifetime:${canonicalIp}`).digest("hex");
   // Price conservatively: one input token per serialized byte plus allowance for provider framing.
   const neurons = Math.ceil(((requestBytes + 1_024) * 26_668 + maxOutputTokens * 204_805) / 1_000_000);
-  const visitorLimit = day === expandedVisitorQuotaDay ? 25 : visitorDailyRequests;
-  return [day, visitor, neurons, time.getTime(), dailyBudget, dailyRequests, visitorLimit, visitorSpacingMs];
+  return [day, visitor, neurons, time.getTime(), dailyBudget, dailyRequests, visitorSpacingMs];
 }
 
 export async function reservePublicAi(request: Request, requestBytes: number) {

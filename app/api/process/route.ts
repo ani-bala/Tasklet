@@ -144,7 +144,7 @@ export async function POST(request: Request) {
     if (reservation !== "allowed") {
       const messages = {
         daily: "Tasklet’s shared daily AI limit is reached. Try again after midnight UTC or explore the demo.",
-        visitor: "This network has reached its daily Tasklet AI limit. Try again after midnight UTC or explore the demo.",
+        visitor: "You've used your two complimentary AI requests. You can still explore Tasklet using the guided demo.",
         burst: "Please wait at least 10 seconds between AI submissions, then try again.",
         limited: "Tasklet’s AI usage limit was reached. Try again later or explore the demo.",
       };
